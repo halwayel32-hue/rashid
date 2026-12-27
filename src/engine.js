@@ -15,6 +15,8 @@ var RASHID = (function () {
   function has(t, list) { for (var i = 0; i < list.length; i++) if (t.indexOf(list[i]) >= 0) return true; return false; }
   function pick(o, lang) { if (o == null) return ''; if (typeof o === 'string') return o; return lang === 'ar' ? (o.ar || o.en || '') : (o.en || o.ar || ''); }
   function money(n) { var p = Number(n).toFixed(3).split('.'); return p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + p[1]; }
+  function rateText(bp) { return (bp / 100).toFixed(4).replace(/0$/, ''); } // 3.750, 3.5625
+  function fxm(n, cur) { var p = (Math.round(n * 100) / 100).toFixed(2).split('.'); return cur + ' ' + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + p[1]; }
   function kd(n, lang) { return lang === 'ar' ? money(n) + ' د.ك' : 'KD ' + money(n); }
   function byId(a, id) { for (var i = 0; i < (a || []).length; i++) if (a[i].id === id) return a[i]; return null; }
   function clone(o) { return JSON.parse(JSON.stringify(o || {})); }
@@ -54,7 +56,7 @@ var RASHID = (function () {
     }
     return 'en';
   }
-  var NAMES = ' visa mastercard infinite signature platinum gold classic prepaid multicurrency buynow postpay kib kwd kd usd otp atm pin sms iban ok okay k x '.split(' ');
+  var NAMES = ' visa mastercard infinite signature platinum gold classic prepaid multicurrency buynow postpay kib kwd kd usd gbp eur euro euros dollar dollars otp atm pin sms iban ok okay k x '.split(' ');
   var ENX = ' english deposit deposits account accounts savings financing loan cards minimum rate rates profit '.split(' ');
   function ownChip(t, prev) { // some buttons exist only in English for hi, ur and tl: pressing one is not a change of language
     t = t.trim(); if (/^[\d,]+ over \d+ months$/.test(t) || /^no$/i.test(t)) return true;
@@ -154,6 +156,12 @@ var RASHID = (function () {
     dep_note: { ar: 'النسب بالدينار حسب آخر إعلان منشور (الربع الأول 2026) وقد تتغير. الأرباح متوقعة وغير مضمونة.', en: 'KWD rates are from the latest published declaration (Q1 2026) and may change. Profit is expected, not guaranteed.', hi: 'दरें KWD में, नवीनतम प्रकाशित घोषणा (Q1 2026) से हैं और बदल सकती हैं। लाभ अपेक्षित है, गारंटी नहीं।', ur: 'شرحیں KWD میں تازہ ترین شائع شدہ اعلان (Q1 2026) کی ہیں اور بدل سکتی ہیں۔ منافع متوقع ہے، ضمانت نہیں۔', tl: 'Ang mga rate sa KWD ay mula sa pinakahuling anunsyo (Q1 2026) at maaaring magbago. Inaasahan ang kita, hindi garantisado.' },
     dep_list: { ar: 'عندنا 4 ودائع متوافقة مع الشريعة:', en: 'There are 4 Sharia-compliant deposits:', hi: '4 शरिया-अनुरूप जमा उपलब्ध हैं:', ur: '4 شریعت کے مطابق ڈپازٹ دستیاب ہیں:', tl: 'May 4 na Sharia-compliant na deposito:' },
     dep_ask: { ar: 'كم تبي تودع، ولأي مدة؟ أحسب لك العائد المتوقع.', en: 'How much would you like to deposit, and for how long? I can estimate the return.', hi: 'आप कितनी राशि और कितने समय के लिए जमा करना चाहते हैं? मैं अनुमान लगा सकता हूँ।', ur: 'آپ کتنی رقم اور کتنی مدت کے لیے جمع کرنا چاہتے ہیں؟ میں اندازہ لگا سکتا ہوں۔', tl: 'Magkano ang ide-deposit ninyo, at gaano katagal? Matatantiya ko ang kita.' },
+    wak_note: { ar: 'نسب وديعة الوكالة من جدول النسب المتوفر عندي، وما عليه تاريخ سريان، فتأكد منها من البنك على 1866866. الأرباح متوقعة وغير مضمونة.', en: 'Wakala Deposit rates are from the rate sheet I have, which shows no effective date, so please confirm them with the bank on 1866866. Profit is expected, not guaranteed.', hi: 'Wakala Deposit की दरें मेरे पास मौजूद दर-सूची से हैं, जिस पर लागू होने की तारीख नहीं है। कृपया बैंक से 1866866 पर पुष्टि करें। लाभ अपेक्षित है, गारंटी नहीं।', ur: 'Wakala Deposit کی شرحیں میرے پاس موجود شرح نامے سے ہیں، جس پر نفاذ کی تاریخ نہیں ہے۔ براہ کرم بینک سے 1866866 پر تصدیق کریں۔ منافع متوقع ہے، ضمانت نہیں۔', tl: 'Ang mga rate ng Wakala Deposit ay mula sa rate sheet na hawak ko, na walang petsa ng bisa. Pakikumpirma sa bangko sa 1866866. Inaasahan ang kita, hindi garantisado.' },
+    calc_rate2: { ar: 'نسبة الأرباح المستخدمة {r}% من جدول نسب وديعة الوكالة، وقد تتغير، فتأكد منها من البنك.', en: 'Uses the {r}% profit rate from the Wakala rate sheet, which may change; please confirm it with the bank.', hi: 'Wakala दर-सूची की {r}% लाभ दर पर आधारित, जो बदल सकती है; कृपया बैंक से पुष्टि करें।', ur: 'Wakala شرح نامے کی {r}% شرح منافع پر مبنی، جو بدل سکتی ہے؛ براہ کرم بینک سے تصدیق کریں۔', tl: 'Batay sa {r}% profit rate sa Wakala rate sheet, na maaaring magbago; pakikumpirma sa bangko.' },
+    fx_head: { ar: 'وديعة الوكالة ({c})، من مبلغ {m}:', en: 'Wakala Deposit ({c}), from {m}:', hi: 'Wakala Deposit ({c}), {m} से:', ur: 'Wakala Deposit ({c})، {m} سے:', tl: 'Wakala Deposit ({c}), mula {m}:' },
+    fx_row: { ar: 'المدة بالأشهر {m}: {r}%', en: 'Months {m}: {r}%', hi: 'महीने {m}: {r}%', ur: 'مہینے {m}: {r}%', tl: 'Buwan {m}: {r}%' },
+    fx_low: { ar: 'النسب المتوفرة عندي تبدأ من {m}.', en: 'The rates I have start from {m}.', hi: 'मेरे पास उपलब्ध दरें {m} से शुरू होती हैं।', ur: 'میرے پاس موجود شرحیں {m} سے شروع ہوتی ہیں۔', tl: 'Ang mga rate na hawak ko ay nagsisimula sa {m}.' },
+    fx_ask: { ar: 'كم المبلغ، وعلى كم شهر؟ أحسب لك العائد المتوقع.', en: 'How much, and for how many months? I can estimate the return.', hi: 'कितनी राशि और कितने महीनों के लिए? मैं अनुमान लगा सकता हूँ।', ur: 'کتنی رقم اور کتنے مہینوں کے لیے؟ میں اندازہ لگا سکتا ہوں۔', tl: 'Magkano, at ilang buwan? Matatantiya ko ang kita.' },
     calc_rate: { ar: 'نسبة الأرباح المستخدمة {r}% حسب إعلان {p}، وقد تتغير.', en: 'Uses the {p} declared profit rate of {r}%, which may change.', hi: '{p} की घोषित लाभ दर {r}% पर आधारित, जो बदल सकती है।', ur: '{p} کی اعلان کردہ شرح منافع {r}% پر مبنی، جو بدل سکتی ہے۔', tl: 'Batay sa inanunsyong profit rate na {r}% ({p}), na maaaring magbago.' },
     which: { ar: 'أي واحد يهمك أكثر؟', en: 'Which one interests you?', hi: 'आपको कौन सा पसंद है?', ur: 'آپ کو کون سا پسند ہے؟', tl: 'Alin po ang interesado kayo?' },
     want: { ar: 'تبي تقدم عليها، ولا تقارنها مع غيرها؟', en: 'Would you like to apply, or compare it with another option?', hi: 'आवेदन करना चाहेंगे या तुलना?', ur: 'درخواست دینا چاہیں گے یا موازنہ؟', tl: 'Gusto po ba ninyong mag-apply o ikumpara?' }
@@ -273,6 +281,12 @@ var RASHID = (function () {
     if (emp && wait === 'emp_task') { state.await = null; if (has(t, W.sales)) return go('product', 'coach'); if (has(t, ['الاجراء', 'related procedure'])) return go('policy', 'procedure'); if (isFee || has(t, W.terms)) return go('product', 'details'); }
     if (emp && has(t, W.sales)) return go('product', 'coach');
     if (wait === 'fee_scope' && (has(t, W.local) || has(t, W.intl))) return go('fee', 'fee');
+    var cu = /usd|dollar|\$|دولار|डॉलर|ڈالر/i.test(text) ? 'USD' : /gbp|sterling|\bpounds?\b|£|استرليني|إسترليني|باوند|पाउंड|پاؤنڈ/i.test(text) ? 'GBP' : /\beur(os?)?\b|€|يورو|यूरो|یورو/i.test(text) ? 'EUR' : null;
+    var pd = (ctx.products || []).filter(function (x) { return x.id === state.product; })[0], isD = pd && pd.category === 'deposit', okp = !prods.length || /_deposit$/.test(prods[0]);
+    if (okp && (!isFee || dep) && !has(t, W.card) && !has(t, W.calc) && !has(t, W.transfer) && !has(t, W.account) && (cu && (dep || prods.length || has(t, W.rate) || /^dep|^fx$/.test(wait || '') || isD) || wait === 'fx' && !dep && !prods.length && (n.amount || n.months) && !/دينار|kwd|\bkd\b|dinar/i.test(text))) {
+      var f0 = wait === 'fx' && state.fx || {}, dt = /^dep_/.test(wait || '') && state.needs.dep_term && state.needs.dep_term.value, da = /^dep_/.test(wait || '') && state.needs.dep_amount && state.needs.dep_amount.value;
+      state.fx = { cur: cu || f0.cur, amount: n.amount || f0.amount || (da > 0 ? da : null), months: n.months || f0.months || (dt > 0 ? dt : null) }; return go('product', 'fx');
+    }
     if (isFee && has(t, W.dep) && !prods.length) return go('product', 'deposits');
     if (isFee && !(has(t, W.calc) && !prods.length)) return go('fee', 'fee');
     var DW = /^dep_/.test(wait || '') && !prods.length && !has(t, W.card) && !has(t, W.calc) && !has(t, W.rate) && !has(t, W.compare) && !has(t, W.account), got = false;
@@ -296,7 +310,7 @@ var RASHID = (function () {
     if (wait === 'deposit' && (n.amount || n.months) && !has(t, W.calc) && !has(t, W.card)) return go('calculator', 'deposit');
     if (state.calc && (n.amount || n.months || has(t, W.longer) || has(t, W.shorter) || has(t, W.lower) || has(t, W.higher)) && !has(t, W.card) && !(has(t, W.dep) && state.calc.kind !== 'deposit')) return go('calculator', 'adjust');
     if (dep && has(t, W.compare)) return go('product', prods.length > 1 ? 'compare' : 'deposits');
-    if (dep && prods.length && ['investment_deposit', 'flexible_deposit', 'long_term_deposit'].indexOf(prods[0]) < 0) return go('product', 'details');
+    if (dep && prods.length && ['investment_deposit', 'flexible_deposit', 'long_term_deposit', 'wakala_deposit'].indexOf(prods[0]) < 0) return go('product', 'details');
     if (dep && !has(t, W.calc) && !n.amount && !has(t, ['احسب', 'estimate', 'calculate'])) return go('product', prods.length ? 'details' : 'deposits');
     if (dep) return go('calculator', 'deposit');
     if (has(t, W.rate) && !has(t, W.calc) && !has(t, W.card) && !prods.length) {
@@ -386,7 +400,7 @@ var RASHID = (function () {
     if (!(m > 0) || m !== Math.floor(m)) e.push({ field: 'months', code: 'missing' }); else if (m < rule.min_months || m > rule.max_months) e.push({ field: 'months', code: 'range', min: rule.min_months, max: rule.max_months });
     var row = rule.rates ? rule.rates.filter(function (x) { return x.months === m; })[0] : null; if (rule.rates && !row && !e.length) e.push({ field: 'months', code: 'terms', terms: rule.rates.map(function (x) { return x.months; }) });
     if (e.length) return { ok: false, errors: e };
-    var A = fils(a), P = hu(A * (row ? row.rate_bp : rule.rate_bp) * m, 120000), r = { ok: true, rule_id: rule.id, version: rule.version, kind: rule.kind, amount: A / 1000, months: m, profit: P / 1000, total: (A + P) / 1000 }; if (row) r.rate = (row.rate_bp / 100).toFixed(3);
+    var A = fils(a), P = hu(A * (row ? row.rate_bp : rule.rate_bp) * m, 120000), r = { ok: true, rule_id: rule.id, version: rule.version, kind: rule.kind, amount: A / 1000, months: m, profit: P / 1000, total: (A + P) / 1000 }; if (row) r.rate = rateText(row.rate_bp);
     if (rule.kind === 'finance') {
       var I = hu(A + P, m); r.installment = I / 1000; r.last_installment = ((A + P) - I * (m - 1)) / 1000;
       if (rule.min_installment && I < fils(rule.min_installment)) return { ok: false, errors: [{ field: 'months', code: 'min_installment', min: rule.min_installment }] };
@@ -394,6 +408,8 @@ var RASHID = (function () {
     }
     return r;
   }
+  function depNote(ids, L) { var o = []; if (ids.some(function (i) { return i !== 'wakala_deposit' && /_deposit$/.test(i); })) o.push(tr('dep_note', L)); if (ids.indexOf('wakala_deposit') >= 0) o.push(tr('wak_note', L)); return o.join('\n'); }
+  function rateLine(res, rule, L) { return rule.period ? tr('calc_rate', L, { r: res.rate, p: pick(rule.period, L) }) : tr('calc_rate2', L, { r: res.rate }); }
   function calcErr(errs, lang) { return errs.map(function (e) { var ar = lang === 'ar', f = e.field === 'amount' ? (ar ? 'المبلغ' : 'amount') : (ar ? 'المدة بالأشهر' : 'months'); if (e.code === 'min_installment') return ar ? 'أقل قسط ' + kd(e.min, lang) + '، قلل المدة' : 'minimum installment is ' + kd(e.min, lang) + ', choose a shorter term'; if (e.code === 'terms') return (ar ? 'المدد المتوفرة بالأشهر: ' : 'available terms in months: ') + e.terms.join(ar ? '، ' : ', '); if (e.code === 'range') return f + ' ' + (ar ? 'من ' : 'from ') + e.min + (ar ? ' إلى ' : ' to ') + e.max; return f + (ar ? ' مطلوب' : ' is required'); }).join('; '); }
   function calcComponent(rule, rules, input, res) { return { type: 'calculator', kind: rule.kind, rule: rule, rules: rules, input: input, result: res }; }
   function calculator(u, kb) {
@@ -415,7 +431,7 @@ var RASHID = (function () {
     if (!c.amount || !c.months) { c.amount = c.amount || null; return out(u, tr(kind === 'deposit' ? 'ask_deposit' : 'ask_finance', L, { m: steps.join(L === 'ar' ? '، ' : ', ') }), { topic: 'calculator', components: comp, sources: so, events: ev, suggestions: kind === 'deposit' && c.months ? sug(['a1', 'a5', 'a10'], L) : kind === 'deposit' ? (L === 'ar' ? ['5,000 على 6 شهر', '10,000 على 12 شهر'] : ['5,000 over 6 months', '10,000 over 12 months']) : L === 'ar' ? ['5,000 على 36 شهر', '10,000 على 48 شهر'] : ['5,000 over 36 months', '10,000 over 48 months'] }); }
     if (!res.ok) return out(u, tr('calc_err', L) + calcErr(res.errors, L), { topic: 'calculator', components: comp, sources: so, events: ev, suggestions: sg });
     var r = kind === 'finance' ? tr('calc_res', L, { a: kd(res.amount, L), m: res.months, i: kd(res.installment, L), t: kd(res.total, L) }) : tr('dep_res', L, { a: kd(res.amount, L), m: res.months, i: kd(res.profit, L), t: kd(res.total, L) });
-    r = pick(rule.label, L) + '\n' + r + note + (res.rate ? ' ' + tr('calc_rate', L, { r: res.rate, p: pick(rule.period, L) }) : rule.rate_bp ? ' ' + tr('calc_demo', L) : '') + '\n' + tr('calc_note', L);
+    r = pick(rule.label, L) + '\n' + r + note + (res.rate ? ' ' + rateLine(res, rule, L) : rule.rate_bp ? ' ' + tr('calc_demo', L) : '') + '\n' + tr('calc_note', L);
     return out(u, r, { topic: 'calculator', components: comp, sources: so, events: ev, suggestions: sg });
   }
 
@@ -447,25 +463,36 @@ var RASHID = (function () {
     var acc = val('dep_access'), mo = val('dep_term'), am = val('dep_amount');
     if (ask) { st.dep_asked.push(ask); st.await = ask; return out(u, tr('ask_' + ask, L), { topic: 'product', events: st.dep_asked.length === 1 ? [{ type: 'discovery_started' }] : [], suggestions: sug(ask === 'dep_access' ? ['acc_yes', 'acc_no', 'alldep'] : ask === 'dep_term' ? (acc === 'yes' ? ['m3', 'm6', 'm12'] : ['m3', 'm6', 'm12', 'm24', 'm36']) : ['a1', 'a5', 'a10', 'nosay'], L) }); }
     var P = function (id) { return byId(kb.products, id); }, id, alt, why = [], sav = P('saving_account');
+    var RL = function (pid) { return kb.rules.filter(function (r) { return r.kind === 'deposit' && r.product_id === pid; })[0]; }, NR = function (r) { return r.rates.slice().sort(function (a, b) { return Math.abs(a.months - mo) - Math.abs(b.months - mo) || b.months - a.months; })[0]; }, wr = RL('wakala_deposit'), tm = RL('investment_deposit'), wak = null;
+    if (wr && tm && P('wakala_deposit') && mo && am >= wr.min_amount) { var x1 = NR(wr), x2 = NR(tm); if (x1.months === mo && x2.months !== mo) wak = { ar: 'فيها المدة اللي طلبتها (بالأشهر: ' + mo + ')، ومو متوفرة في وديعة KIB لأجل', en: 'it offers the ' + mo + '-month term you asked for, which the KIB Term Deposit does not' }; else if (x1.rate_bp > x2.rate_bp) wak = { ar: 'نسبتها للمدة اللي طلبتها ' + rateText(x1.rate_bp) + '%، أعلى من ' + rateText(x2.rate_bp) + '% في وديعة KIB لأجل', en: 'its rate for your term is ' + rateText(x1.rate_bp) + '%, higher than the ' + rateText(x2.rate_bp) + '% of the KIB Term Deposit' }; }
     if (acc === 'yes') { id = 'flexible_deposit'; alt = am && am < 1000 && sav ? 'saving_account' : 'investment_deposit'; why.push({ ar: 'ممكن تحتاج المبلغ، وهالوديعة تسمح لك تسحب وتودع خلال المدة', en: 'you may need the money, and this deposit lets you add or withdraw during the term' }); if (mo > 12) why.push({ ar: 'أطول مدة لها 12 شهر', en: 'its longest term is 12 months' }); }
     else if (mo > 24) { id = 'long_term_deposit'; alt = 'investment_deposit'; why.push({ ar: 'تبي مدة طويلة، ونسبتها 4.125% هي الأعلى بين الودائع', en: 'you want a long term, and its 4.125% rate is the highest of the deposits' }); if (mo !== 36) why.push({ ar: 'مدتها ثابتة 36 شهر', en: 'its term is fixed at 36 months' }); }
+    else if (wak) { id = 'wakala_deposit'; alt = 'investment_deposit'; why.push(wak); if (acc === 'no') why.push({ ar: 'تقدر تترك المبلغ لين تنتهي المدة', en: 'you can leave the money until the end' }); }
     else if (am && am < 1000 && sav) { id = 'saving_account'; alt = 'flexible_deposit'; why.push({ ar: 'المبلغ أقل من 1,000 د.ك، وهو الحد الأدنى لوديعة KIB لأجل، وحساب التوفير بدون حد أدنى', en: 'the amount is below the KD 1,000 minimum of the KIB Term Deposit, and the savings account has no minimum' }); }
-    else { id = 'investment_deposit'; alt = mo >= 18 ? 'long_term_deposit' : 'flexible_deposit'; why.push(acc === 'no' ? { ar: 'تقدر تترك المبلغ لين تنتهي المدة، فتستفيد من نسبة أعلى من الوديعة المرنة', en: 'you can leave the money until the end, so you get a higher rate than the Flexible Deposit' } : { ar: 'مددها كثيرة ونسبتها أعلى من الوديعة المرنة', en: 'it has many terms and a higher rate than the Flexible Deposit' }); }
+    else { id = 'investment_deposit'; alt = mo >= 18 ? 'long_term_deposit' : !am && mo && wr ? 'wakala_deposit' : 'flexible_deposit'; why.push(acc === 'no' ? { ar: 'تقدر تترك المبلغ لين تنتهي المدة، فتستفيد من نسبة أعلى من الوديعة المرنة', en: 'you can leave the money until the end, so you get a higher rate than the Flexible Deposit' } : { ar: 'مددها كثيرة ونسبتها أعلى من الوديعة المرنة', en: 'it has many terms and a higher rate than the Flexible Deposit' }); }
     var p = P(id), q = P(alt), rule = kb.rules.filter(function (r) { return r.kind === 'deposit' && r.product_id === id; })[0], est = '', comp = null, near = null;
     if (!p) return out(u, tr('not_found', L), { topic: 'product', events: [{ type: 'knowledge_gap' }], suggestions: sug(['human'], L) });
     if (rule) {
       if (mo || rule.rates.length === 1) near = rule.rates.map(function (r) { return r.months; }).sort(function (a, b) { return Math.abs(a - (mo || a)) - Math.abs(b - (mo || b)) || b - a; })[0];
-      if (near && mo && near !== mo && id === 'investment_deposit') why.push({ ar: 'أقرب مدة متوفرة لطلبك ' + near + ' شهر', en: 'the closest available term is ' + near + ' months' });
-      if (near && am) { var inp = { amount: am, months: near, salary: null, obligations: null }, res = calculate(rule, inp); comp = calcComponent(rule, kb.rules.filter(function (r) { return r.kind === 'deposit'; }), inp, res); est = res.ok ? tr('dep_res', L, { a: kd(am, L), m: near, i: kd(res.profit, L), t: kd(res.total, L) }) + ' ' + tr('calc_rate', L, { r: res.rate, p: pick(rule.period, L) }) : tr('calc_err', L) + calcErr(res.errors, L); }
+      if (near && mo && near !== mo && (id === 'investment_deposit' || id === 'wakala_deposit')) why.push({ ar: 'أقرب مدة متوفرة لطلبك ' + near + ' شهر', en: 'the closest available term is ' + near + ' months' });
+      if (near && am) { var inp = { amount: am, months: near, salary: null, obligations: null }, res = calculate(rule, inp); comp = calcComponent(rule, kb.rules.filter(function (r) { return r.kind === 'deposit'; }), inp, res); est = res.ok ? tr('dep_res', L, { a: kd(am, L), m: near, i: kd(res.profit, L), t: kd(res.total, L) }) + ' ' + rateLine(res, rule, L) : tr('calc_err', L) + calcErr(res.errors, L); }
       st.calc = { kind: 'deposit', rule_id: rule.id, amount: am || null, months: near }; st.await = 'deposit';
     } else { st.await = null; st.calc = null; }
     st.product = id; st.recommended = [id].concat(q ? [alt] : []);
     var va = cardView(p, kb, L, why.map(function (w) { return pick(w, L); })), vb = q && cardView(q, kb, L), rr = [tr('rec', L) + ' ' + va.name, tr('because', L) + va.why.join(L === 'ar' ? '، و' : ', and '), '• ' + va.benefits.slice(0, 3).join('\n• '), est, feeLine(va, L)];
-    if (vb) rr.push(tr('alt', L) + vb.name + ': ' + vb.summary); rr.push(est ? '' : tr('dep_note', L), tr('prelim', L));
+    if (vb) rr.push(tr('alt', L) + vb.name + ': ' + vb.summary); rr.push(est ? '' : depNote(st.recommended, L), tr('prelim', L));
     return out(u, rr.filter(Boolean).join('\n'), { topic: 'product', components: [{ type: 'products', items: [va].concat(vb ? [vb] : []) }].concat(comp ? [comp] : []), sources: [va.source].concat(vb ? [vb.source] : []), events: st.recommended.map(function (i) { return { type: 'product_recommended', product_id: i }; }), suggestions: sug((rule && !est ? ['deposit'] : []).concat(['apply', 'compare', 'notint']), L) });
   }
   function product(u, kb) {
     if (u.intent === 'dep_guide') return depGuide(u, kb);
+    if (u.intent === 'fx') {
+      var L = u.lang, st = u.state, wp = byId(kb.products, 'wakala_deposit'), wr = kb.rules.filter(function (r) { return r.product_id === 'wakala_deposit' && r.fx; })[0], F = st.fx, X = wr && wr.fx[F.cur];
+      if (!wp || !X) return out(u, tr('not_found', L), { topic: 'product', events: [{ type: 'knowledge_gap', data: { service: 'foreign currency deposit' } }], suggestions: sug(['human'], L) });
+      st.product = wp.id; st.await = 'fx'; st.calc = null; var low = F.amount && F.amount < X.min, rw = X.rates.filter(function (r) { return r.months === F.months; })[0], ls;
+      if (F.amount && !low && rw) { var pr = F.amount * rw.rate_bp * F.months / 120000; ls = [pick(wp.name, L), tr('dep_res', L, { a: fxm(F.amount, F.cur), m: F.months, i: fxm(pr, F.cur), t: fxm(F.amount + pr, F.cur) }) + ' ' + tr('calc_rate2', L, { r: rateText(rw.rate_bp) }), tr('calc_note', L)]; }
+      else { var g = []; X.rates.forEach(function (r) { var z = g[g.length - 1]; if (z && z.b === r.rate_bp) z.m.push(r.months); else g.push({ b: r.rate_bp, m: [r.months] }); }); ls = [tr('fx_head', L, { c: F.cur, m: fxm(X.min, F.cur) })].concat(g.map(function (z) { return '• ' + tr('fx_row', L, { m: z.m.join(L === 'ar' || L === 'ur' ? '، ' : ', '), r: rateText(z.b) }); }), low ? tr('fx_low', L, { m: fxm(X.min, F.cur) }) : '', tr('wak_note', L), tr(F.amount && !low ? 'ask_dep_term' : 'fx_ask', L)); if (low) F.amount = null; if (!rw) F.months = null; }
+      return out(u, ls.filter(Boolean).join('\n'), { topic: 'product', sources: [src(kb, wp.source)], events: [{ type: 'product_inquired', product_id: wp.id }], suggestions: sug(F.amount && !F.months ? ['m3', 'm6', 'm12'] : ['apply', 'alldep'], L) });
+    }
     var L = u.lang, st = u.state, p = byId(kb.products, u.products[0] || st.product), ask = null;
     if (u.intent === 'emp_clarify') { st.await = 'emp_task'; return out(u, (u.products.length && p ? pick(p.name, L) + '. ' : '') + tr('emp_clarify', L), { topic: 'product', events: p && u.products.length ? [{ type: 'product_inquired', product_id: p.id }] : [], suggestions: sug(['pitch', 'terms', 'proc'], L) }); }
     if (u.intent === 'coach') {
@@ -480,7 +507,7 @@ var RASHID = (function () {
     if (u.intent === 'deposits' || (u.intent === 'compare' && u.products.length < 2 && p && p.category === 'deposit' && !(st.recommended && st.recommended.length > 1 && st.recommended.indexOf(p.id) >= 0))) {
       var dl = kb.products.filter(function (x) { return x.category === 'deposit'; }).map(function (x) { return cardView(x, kb, L); }); if (!dl.length) return out(u, tr('not_found', L), { topic: 'product', events: [{ type: 'knowledge_gap' }], suggestions: sug(['human'], L) });
       st.await = 'deposit'; st.product = 'investment_deposit';
-      return out(u, [tr('dep_list', L)].concat(dl.map(function (x) { return '• ' + x.name + ': ' + x.summary; }), tr('dep_note', L), tr('dep_ask', L)).join('\n'), { topic: 'product', components: [{ type: 'products', items: dl }], sources: dl.map(function (x) { return x.source; }), events: dl.map(function (x) { return { type: 'product_inquired', product_id: x.id }; }), suggestions: dl.map(function (x) { return x.name; }) });
+      return out(u, [tr('dep_list', L)].concat(dl.map(function (x) { return '• ' + x.name + ': ' + x.summary; }), depNote(dl.map(function (x) { return x.id; }), L), tr('dep_ask', L)).join('\n'), { topic: 'product', components: [{ type: 'products', items: dl }], sources: dl.map(function (x) { return x.source; }), events: dl.map(function (x) { return { type: 'product_inquired', product_id: x.id }; }), suggestions: dl.map(function (x) { return x.name; }) });
     }
     if (u.intent === 'compare') {
       var ids = u.products.length > 1 ? u.products : (st.recommended && st.recommended.length > 1 ? st.recommended : null);
@@ -491,8 +518,8 @@ var RASHID = (function () {
     if (u.intent === 'details' && p) {
       var d = cardView(p, kb, L), tx = [d.name + ': ' + d.summary].concat(d.benefits.map(function (b) { return '• ' + b; }));
       if (d.eligibility.length) tx.push((L === 'ar' ? 'الشروط: ' : 'Eligibility: ') + d.eligibility.join(L === 'ar' ? '، ' : '; ')); if (d.fees.length) tx.push(tr('fee_label', L) + d.fees.join(L === 'ar' ? '، ' : '; ')); if (d.unknowns.length) tx.push(tr('unknown', L) + d.unknowns.join(', '));
-      if (p.category === 'deposit') tx.push(tr('dep_note', L)); if (['investment_deposit', 'flexible_deposit', 'long_term_deposit'].indexOf(p.id) >= 0 && u.audience === 'customer') { tx.push(tr('dep_ask', L)); st.await = 'deposit'; } else if (u.audience === 'customer') tx.push(tr('want', L)); st.recommended = st.recommended || [];
-      return out(u, tx.join('\n'), { topic: 'product', components: [{ type: 'products', items: [d] }], sources: [d.source], events: [{ type: 'product_inquired', product_id: p.id }], suggestions: u.audience === 'employee' ? sug(['pitch', 'proc'], L) : p.category === 'finance' ? sug(['finance', 'apply'], L) : p.category === 'deposit' ? sug(p.id !== 'wakala_deposit' ? ['deposit', 'apply', 'compare'] : ['apply', 'compare'], L) : sug(['apply', 'fees', 'compare'], L) });
+      if (p.category === 'deposit') tx.push(depNote([p.id], L)); if (p.category === 'deposit' && u.audience === 'customer') { tx.push(tr('dep_ask', L)); st.await = 'deposit'; } else if (u.audience === 'customer') tx.push(tr('want', L)); st.recommended = st.recommended || [];
+      return out(u, tx.join('\n'), { topic: 'product', components: [{ type: 'products', items: [d] }], sources: [d.source], events: [{ type: 'product_inquired', product_id: p.id }], suggestions: u.audience === 'employee' ? sug(['pitch', 'proc'], L) : p.category === 'finance' ? sug(['finance', 'apply'], L) : p.category === 'deposit' ? sug(['deposit', 'apply', 'compare'], L) : sug(['apply', 'fees', 'compare'], L) });
     }
     if (u.intent === 'accounts') {
       var ac = kb.products.filter(function (x) { return x.category === 'account'; }).map(function (x) { return cardView(x, kb, L); });
@@ -646,6 +673,6 @@ var RASHID = (function () {
     return { conversations: convs, tasks: tasks };
   }
   function absorb(c, a) { if (c.topics.indexOf(a.topic) < 0) c.topics.push(a.topic); var l = a.labels || {}; ['dissatisfaction', 'complaint', 'abuse'].forEach(function (k) { if (l[k]) c[k] = true; }); if (l.sentiment === 'negative') c.sentiment = 'negative'; else if (l.sentiment === 'positive' && c.sentiment !== 'negative') c.sentiment = 'positive'; }
-  return { T: T, tr: tr, sug: sug, detect: detect, norm: norm, numbers: numbers, redact: redact, classify: classify, understand: understand, specialists: SP, filterKb: filterKb, finish: finish, welcome: welcome, turn: turn, computeFee: computeFee, calculate: calculate, calcErr: calcErr, metrics: metrics, learning: learning, csv: csv, seed: seed, absorb: absorb, aiPrompt: aiPrompt, aiIntentPrompt: aiIntentPrompt, reunderstand: reunderstand, speech: speech, parseDoc: parseDoc, aiAccept: aiAccept, money: money, kd: kd, pick: pick };
+  return { T: T, tr: tr, sug: sug, rateText: rateText, depNote: depNote, detect: detect, norm: norm, numbers: numbers, redact: redact, classify: classify, understand: understand, specialists: SP, filterKb: filterKb, finish: finish, welcome: welcome, turn: turn, computeFee: computeFee, calculate: calculate, calcErr: calcErr, metrics: metrics, learning: learning, csv: csv, seed: seed, absorb: absorb, aiPrompt: aiPrompt, aiIntentPrompt: aiIntentPrompt, reunderstand: reunderstand, speech: speech, parseDoc: parseDoc, aiAccept: aiAccept, money: money, kd: kd, pick: pick };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = RASHID;
