@@ -2,8 +2,8 @@
 
 | Test | Result |
 |---|---|
-| Engine (`node tests/engine.test.js`) | 59 of 59 |
-| Workflow files in a simulator with a simulated Google Sheet (`node tests/sheets.test.js`) | 47 of 47 |
+| Engine (`node tests/engine.test.js`) | 68 of 68 |
+| Workflow files in a simulator with a simulated Google Sheet (`node tests/sheets.test.js`) | 49 of 49 |
 
 ## Not tested
 
