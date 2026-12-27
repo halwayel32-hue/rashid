@@ -333,7 +333,7 @@ var STORE = (function () {
       db.upd('conversations', c, { busy_until: db.at(45000), last_at: db.iso });
       if (!mine.some(function (m) { return m.message_id === mid && m.role === 'user'; })) db.ins('messages', { id: db.id(), conversation_id: c.id, message_id: mid, role: 'user', body: text, labels: p.labels || null, analysed_at: p.labels ? db.iso : null, created_at: db.iso });
       var kb = loadKb(db, { mode: c.mode, audience: c.audience, need: 'docs' });
-      return { ok: true, duplicate: false, conversationId: c.id, audience: c.audience, mode: c.mode, state: c.state || {}, messageId: mid, ai: { provider: setting(db, 'ai_provider') || 'none', model: setting(db, 'ai_model') || '', internal_ok: setting(db, 'ai_internal_ok') === 'true' }, products: kb.products.map(function (b) { return { id: b.id, aliases: b.aliases }; }), kb: kb };
+      return { ok: true, duplicate: false, conversationId: c.id, audience: c.audience, mode: c.mode, state: c.state || {}, messageId: mid, ai: { provider: setting(db, 'ai_provider') || 'none', model: setting(db, 'ai_model') || '', internal_ok: setting(db, 'ai_internal_ok') === 'true' }, products: kb.products.map(function (b) { return { id: b.id, aliases: b.aliases, name: b.name, category: b.category }; }), kb: kb };
     }],
     create_task: ['tasks routing_rules conversations consent_records audit_events', createTask],
     save_turn: ['messages conversations events calculations', function (db, p) {

@@ -30,11 +30,12 @@ var RASHID = (function () {
   }
 
   /* ---------- language ---------- */
-  var TL = ' ano ang mga po gusto ko magkano paano salamat kumusta kamusta magandang ba ako kayo ninyo para meron bayad opo hindi pwede puwede nais nga lang yung mayroon reklamo pera '.split(' ');
+  var TL = ' ano ang mga po gusto kong ko magkano paano salamat kumusta kamusta magandang ba ako kayo ninyo para meron bayad opo hindi pwede puwede nais nga lang yung mayroon reklamo pera '.split(' ');
   var RU = ' kya hai hain mujhe chahiye kitna kitni kaise mera meri aap mein nahi karna ka ki ke liye shukriya '.split(' ');
   var EN = ' the what is are how i want need my you can do does a an which for to me please much have of it hello hi thanks thank yes no show tell '.split(' ');
   function detect(text, prev) {
     var t = String(text || '');
+    if (prev && prev !== 'en' && prev !== 'ar' && ownChip(t, prev)) return prev;
     if (/[\u0900-\u097F]/.test(t)) return 'hi';
     var ar = (t.match(/[\u0600-\u06FF]/g) || []).length;
     if (ar >= 2) {
@@ -47,8 +48,28 @@ var RASHID = (function () {
     w.forEach(function (x) { if (TL.indexOf(x) > 0) tl++; if (RU.indexOf(x) > 0) ru++; if (EN.indexOf(x) > 0) en++; });
     if (tl >= 2 && tl >= en || (tl === 1 && w.length <= 2 && /salamat|kumusta|kamusta|magkano/.test(w.join(' ')))) return 'tl';
     if (ru >= 2 && ru > en) return 'ur';
-    if (prev && en === 0 && w.length <= 3) return prev;
+    if (prev && prev !== 'en') {
+      if (prev !== 'ar' && ownChip(t, prev)) return prev;
+      if (prev === 'ar' ? w.every(function (x) { return NAMES.indexOf(x) > 0; }) : en === 0 && w.length <= 3 && !w.some(function (x) { return ENX.indexOf(x) > 0; })) return prev;
+    }
     return 'en';
+  }
+  var NAMES = ' visa mastercard infinite signature platinum gold classic prepaid multicurrency buynow postpay kib kwd kd usd otp atm pin sms iban ok okay k x '.split(' ');
+  var ENX = ' english deposit deposits account accounts savings financing loan cards minimum rate rates profit '.split(' ');
+  function ownChip(t, prev) { // some buttons exist only in English for hi, ur and tl: pressing one is not a change of language
+    t = t.trim(); if (/^[\d,]+ over \d+ months$/.test(t) || /^no$/i.test(t)) return true;
+    return Object.keys(S).some(function (k) { return S[k][prev] ? S[k][prev] === t : S[k].en === t; });
+  }
+  /* 2. "in English", "تكلم عربي": a request to change the language */
+  var LNAME = { en: ['english', 'انجلش', 'انجليش', 'انكلش', 'انغلش', 'انجليزي', 'انجليزيه', 'انقليزي', 'انقليزيه', 'انكليزي', 'انكليزيه', 'انگریزی', 'अंग्रेजी', 'अंग्रेज़ी', 'इंग्लिश', 'ingles', 'angrezi'], ar: ['arabic', 'عربي', 'عربيه', 'عربی', 'अरबी', 'arabe'], hi: ['hindi', 'هندي', 'هنديه', 'ہندی', 'हिंदी', 'हिन्दी'], ur: ['urdu', 'اردو', 'اوردو', 'उर्दू'], tl: ['tagalog', 'filipino', 'pilipino', 'فلبيني', 'فلبينيه', 'تاغالوغ', 'टैगालोग', 'ٹیگالوگ'] };
+  var LFILL = ' ان سبيك بليز in to into speak talk use reply answer respond write say switch change translate continue repeat language the a please pls can could you we i want need it that this only now me with my not why explain again is ok hi hello rashid تكلم تكلمني تتكلم تحدث كلمني حجي احجي رد ردي جاوب جاوبني اكتب ابي ابيها ابيه اريد ممكن تقدر باللغه اللغه لغه لو سمحت من فضلك الي علي معي معاي غير حول خلها خلنا نتكلم قول ترجم ترجمها ليش مو بس راشد في में मे से बात करो करें कीजिए बोलो बोलें बोलिए जवाब दो दें कृपया भाषा मुझे चाहिए میں بات کریں کرو بولیں بولو جواب دیں براہ کرم زبان مجھے چاہیے sa ng ang mag magsalita salita po nga paki wika tayo ako gusto ko sagot sumagot naman mein baat karo karen bolo bolen '.split(' ');
+  function langAsk(t) {
+    var w = t.split(' ').filter(Boolean), hit = null; if (!w.length || w.length > 8) return null;
+    var ok = w.every(function (x) {
+      var b = [x, x.replace(/^بال/, ''), x.replace(/^(ال|ب)/, '')]; for (var k in LNAME) for (var i = 0; i < b.length; i++) if (LNAME[k].indexOf(b[i]) >= 0) { if (hit && hit !== k && !/^(not|مو)$/.test(w[w.indexOf(x) - 1] || '')) hit = 'two'; else if (!hit) hit = k; return true; }
+      return LFILL.indexOf(x) > 0;
+    });
+    return ok && hit !== 'two' ? hit : null;
   }
 
   /* ---------- numbers ---------- */
@@ -106,6 +127,7 @@ var RASHID = (function () {
     calc_demo: { ar: 'النسبة تجريبية وليست نسبة KIB.', en: 'The rate is a demo value, not a KIB rate.', hi: 'दर डेमो है, KIB की दर नहीं।', ur: 'شرح ڈیمو ہے، KIB کی نہیں۔', tl: 'Demo lang ang rate, hindi rate ng KIB.' },
     calc_off: { ar: 'الحاسبة غير متوفرة حالياً لأن البنك ما اعتمد طريقة الحساب بعد.', en: 'The calculator is unavailable because no approved calculation method is loaded.', hi: 'कैलकुलेटर उपलब्ध नहीं है क्योंकि स्वीकृत गणना पद्धति लोड नहीं है।', ur: 'کیلکولیٹر دستیاب نہیں کیونکہ منظور شدہ طریقہ حساب موجود نہیں۔', tl: 'Hindi available ang calculator dahil walang aprubadong paraan ng pagkalkula.' },
     ask_deposit: { ar: 'كم المبلغ اللي تبي تودعه، وعلى كم شهر؟ المدد المتوفرة بالأشهر: {m}.', en: 'How much would you like to deposit, and for how many months? Available terms in months: {m}.', hi: 'आप कितनी राशि और कितने महीनों के लिए जमा करना चाहते हैं? उपलब्ध महीने: {m}।', ur: 'آپ کتنی رقم اور کتنے مہینوں کے لیے جمع کرنا چاہتے ہیں؟ دستیاب مہینے: {m}۔', tl: 'Magkano ang ide-deposit ninyo at ilang buwan? Mga available na buwan: {m}.' },
+    lang_ok: { ar: 'أكيد، نكمل بالعربي. شلون أقدر أساعدك؟', en: "Sure, let's continue in English. How can I help?", hi: 'ज़रूर, हिंदी में बात करते हैं। मैं कैसे मदद करूँ?', ur: 'ضرور، اردو میں بات کرتے ہیں۔ میں کیسے مدد کروں؟', tl: 'Sige po, mag-Filipino tayo. Paano ako makakatulong?' },
     ask_amount_for: { ar: 'مبلغ {a}. تبي تودعه وتكسب أرباح، ولا تبي تمويل بهالمبلغ؟', en: '{a}. Do you want to deposit it and earn profit, or do you need financing for that amount?', hi: '{a}। क्या आप इसे जमा करके लाभ कमाना चाहते हैं, या इतनी राशि का फाइनेंस चाहिए?', ur: '{a}۔ کیا آپ اسے جمع کر کے منافع کمانا چاہتے ہیں، یا اتنی رقم کی فنانسنگ چاہیے؟', tl: '{a}. Gusto ba ninyong i-deposit ito para kumita, o kailangan ninyo ng financing sa halagang ito?' },
     ask_dep_access: { ar: 'أكيد، خلني أعرف شنو يناسبك أكثر. ممكن تحتاج المبلغ خلال مدة الوديعة، ولا تقدر تتركه لين تنتهي؟', en: 'Sure. Let me find what suits you. Might you need the money during the term, or can you leave it until the end?', hi: 'ज़रूर। आपके लिए सही विकल्प ढूँढते हैं। क्या अवधि के दौरान पैसे की ज़रूरत पड़ सकती है, या आप उसे अंत तक छोड़ सकते हैं?', ur: 'ضرور۔ آپ کے لیے بہتر آپشن دیکھتے ہیں۔ کیا مدت کے دوران رقم کی ضرورت پڑ سکتی ہے، یا آپ اسے آخر تک چھوڑ سکتے ہیں؟', tl: 'Sige po. Alamin natin ang bagay sa inyo. Baka kailanganin ninyo ang pera habang tumatakbo ang term, o kaya ninyong iwan hanggang matapos?' },
     ask_dep_term: { ar: 'تمام. لأي مدة تبي تودع المبلغ؟', en: 'Got it. How long would you like to deposit it for?', hi: 'समझ गया। आप कितने समय के लिए जमा करना चाहते हैं?', ur: 'ٹھیک ہے۔ آپ کتنی مدت کے لیے جمع کرنا چاہتے ہیں؟', tl: 'Sige po. Gaano katagal ninyo ito ide-deposit?' },
@@ -213,10 +235,20 @@ var RASHID = (function () {
     else if (has(t, ['3 000 د ك واكثر', '3000 واكثر', 'kd 3 000 or more', '3000 or more'])) needs.salary = { value: '3000+', provenance: 'self-reported' };
     return needs;
   }
+  var NOREPLAY = ['fraud', 'human', 'lead_contact', 'lead_refused', 'complaint_details', 'dissatisfaction', 'injection', 'lang_ok'];
   function understand(text, state, ctx) {
+    var want = langAsk(norm(text)), u, prev = clone(state), last = prev.last; delete prev.last;
+    if (want) { // give the last answer again in the new language; requests that were recorded are never repeated
+      if (last) { u = understand1(last.t, last.s, ctx); u.replay = true; } else { u = understand1('hello', prev, ctx); u.specialist = 'general'; u.intent = 'lang_ok'; }
+      u.lang = u.state.lang = want; u.dir = RTL[want] ? 'rtl' : 'ltr'; u.labels = classify(text); if (last) u.state.last = last; return u;
+    }
+    u = understand1(text, prev, ctx); if (NOREPLAY.indexOf(u.intent) < 0) u.state.last = { t: String(text).slice(0, 500), s: prev }; return u;
+  }
+  function understand1(text, state, ctx) {
     ctx = ctx || {}; state = clone(state); state.needs = state.needs || {}; state.asked = state.asked || [];
     var t = norm(text), lang = detect(text, state.lang), n = numbers(text), emp = ctx.audience === 'employee', lab = classify(text);
     var prods = findProducts(t, ctx.products), first = !state.lang;
+    if (state.lang && state.lang !== 'ar' && lang === 'en' && (ctx.products || []).some(function (p) { return p.name && norm(p.name.en) === t; })) lang = state.lang;
     state.lang = lang;
     var before = JSON.stringify(state.needs); slots(t, state.needs);
     if (n.salary) state.needs.salary = { value: n.salary < 1500 ? '<1500' : n.salary < 3000 ? '1500-2999' : '3000+', provenance: 'self-reported' };
@@ -316,7 +348,7 @@ var RASHID = (function () {
   }
   var SVC = { annual: { ar: 'الرسم السنوي', en: 'annual fee' }, transfer_local: { ar: 'التحويل المحلي', en: 'local transfer' }, transfer_intl: { ar: 'التحويل الدولي', en: 'international transfer' }, cash: { ar: 'السحب النقدي', en: 'cash withdrawal' }, replacement: { ar: 'البطاقة البديلة', en: 'card replacement' } };
   function src(kb, id, extra) { var s = byId(kb.sources, id); if (!s) return null; return { id: s.id, title: s.title, url: s.url, date: s.date || null, section: extra || null }; }
-  function out(u, reply, o) { o = o || {}; return { reply: reply, lang: u.lang, dir: u.dir, intent: u.intent, topic: o.topic || 'other', components: o.components || [], sources: (o.sources || []).filter(Boolean), suggestions: o.suggestions || [], events: o.events || [], state: u.state, action: o.action || null, labels: u.labels, internal: !!o.internal }; }
+  function out(u, reply, o) { o = o || {}; return { reply: reply, lang: u.lang, dir: u.dir, intent: u.intent, topic: o.topic || 'other', components: o.components || [], sources: (o.sources || []).filter(Boolean), suggestions: o.suggestions || [], events: u.replay ? [] : o.events || [], state: u.state, action: o.action || null, labels: u.labels, internal: !!o.internal }; }
 
   function fee(u, kb) {
     var t = u.t, st = u.state, svc = null, L = u.lang, pid = u.products[0] || (st.await === 'fee_scope' ? (st.feeProduct || null) : null);
@@ -509,6 +541,7 @@ var RASHID = (function () {
       case 'complaint': st.await = 'complaint'; return out(u, tr('cmp_ask', L), { topic: 'complaint', events: [{ type: 'complaint_started' }] });
       case 'complaint_details': st.await = null; return out(u, tr('cmp_done', L, { r: '{ref}' }), { topic: 'complaint', events: [{ type: 'complaint_recorded', product_id: p ? p.id : null }], action: { kind: 'complaint', product_id: p ? p.id : null, summary: u.text.slice(0, 600) }, suggestions: sug(['human'], L) });
       case 'dissatisfaction': return out(u, tr('sorry', L), { topic: 'complaint', events: [{ type: 'dissatisfaction_detected' }], action: { kind: 'recovery', silent: true, summary: u.text.slice(0, 300) }, suggestions: sug(['complain', 'human'], L) });
+      case 'lang_ok': return out(u, tr('lang_ok', L), { topic: 'other', suggestions: u.audience === 'employee' ? sug(['e1', 'e2', 'e3'], L) : sug(['cards', 'deposits', 'finance', 'transfer'], L) });
       case 'amount_ask': return out(u, tr('ask_amount_for', L, { a: kd(u.n.amount, L) }), { topic: 'product', suggestions: sug(['putdep', 'finance'], L) });
       case 'thanks': return out(u, tr('thanks', L), { topic: 'other', suggestions: sug(['fees', 'finance'], L) });
       default: return out(u, tr(u.audience === 'employee' ? 'emp_clarify' : 'greet', L), { topic: 'other', suggestions: u.audience === 'employee' ? sug(['e1', 'e2', 'e3'], L) : sug(['cards', 'deposits', 'finance', 'transfer'], L) });
@@ -613,6 +646,6 @@ var RASHID = (function () {
     return { conversations: convs, tasks: tasks };
   }
   function absorb(c, a) { if (c.topics.indexOf(a.topic) < 0) c.topics.push(a.topic); var l = a.labels || {}; ['dissatisfaction', 'complaint', 'abuse'].forEach(function (k) { if (l[k]) c[k] = true; }); if (l.sentiment === 'negative') c.sentiment = 'negative'; else if (l.sentiment === 'positive' && c.sentiment !== 'negative') c.sentiment = 'positive'; }
-  return { T: T, tr: tr, detect: detect, norm: norm, numbers: numbers, redact: redact, classify: classify, understand: understand, specialists: SP, filterKb: filterKb, finish: finish, welcome: welcome, turn: turn, computeFee: computeFee, calculate: calculate, calcErr: calcErr, metrics: metrics, learning: learning, csv: csv, seed: seed, absorb: absorb, aiPrompt: aiPrompt, aiIntentPrompt: aiIntentPrompt, reunderstand: reunderstand, speech: speech, parseDoc: parseDoc, aiAccept: aiAccept, money: money, kd: kd, pick: pick };
+  return { T: T, tr: tr, sug: sug, detect: detect, norm: norm, numbers: numbers, redact: redact, classify: classify, understand: understand, specialists: SP, filterKb: filterKb, finish: finish, welcome: welcome, turn: turn, computeFee: computeFee, calculate: calculate, calcErr: calcErr, metrics: metrics, learning: learning, csv: csv, seed: seed, absorb: absorb, aiPrompt: aiPrompt, aiIntentPrompt: aiIntentPrompt, reunderstand: reunderstand, speech: speech, parseDoc: parseDoc, aiAccept: aiAccept, money: money, kd: kd, pick: pick };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = RASHID;
