@@ -91,6 +91,7 @@ const PW = 'Tst' + crypto.randomBytes(4).toString('hex'), login = u => post('log
   });
   await T('In English works through the server, and never opens a second case', async () => {
     let x = await start(); await say(x, 'شوف كل الودائع'); let r = await say(x, 'In English'); eq(r.detectedLanguage, 'en'); eq(r.direction, 'ltr'); ok(r.reply.includes('4 Sharia-compliant'), r.reply); r = await say(x, 'Flexible deposit'); eq(r.detectedLanguage, 'en');
+    x = await start(); await say(x, 'आपके पास कौन से कार्ड हैं?'); r = await say(x, 'Dépôt'); eq(r.intent, 'dep_guide'); eq(r.detectedLanguage, 'en');
     x = await start(); await say(x, 'أبي أكلم موظف'); r = await say(x, 'In English'); eq(r.handoff, null); eq(r.detectedLanguage, 'en');
   });
   await T('same message twice returns the saved reply', async () => { const id = mid(), a = await say(s, 'What is the annual fee for the multicurrency card?', '', id), n = tab('messages').length, b = await say(s, 'What is the annual fee for the multicurrency card?', '', id); ok(b.duplicate); eq(b.reply, a.reply); eq(tab('messages').length, n); });
