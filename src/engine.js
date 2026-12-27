@@ -62,8 +62,9 @@ var RASHID = (function () {
   }
   function numbers(text) {
     var out = {}, t = digits(text).toLowerCase().replace(/(\d)[,٬](?=\d{3})/g, '$1').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه');
-    t = words2num(t.replace(/[؟?!،؛:"]/g, ' ').replace(/\s+/g, ' '));
-    t = t.replace(/(\d+(?:\.\d+)?)\s*(?:k\b|الاف|الف|thousand|hazaar|hazar|हज़ार|हजार|ہزار|libo)/g, function (m, n) { return ' ' + (+n * 1000 === 1000000 ? 1000 : +n * 1000) + ' '; });
+    t = t.replace(/[؟?!،؛:"]/g, ' ').replace(/\s+/g, ' ');
+    var th = /(^|\s)(الف|thousand)(\s|$)/.test(t); t = words2num(t); if (th) t = t.replace(/(\d+(?:\.\d+)?)\s+1000(?![\d.])/g, function (m, n) { return ' ' + (+n >= 1000 ? +n : +n * 1000) + ' '; }); // "10 ألف" is 10,000, not 1,000
+    t = t.replace(/(\d+(?:\.\d+)?)\s*(?:k\b|الاف|الف|thousand|hazaar|hazar|हज़ार|हजार|ہزار|libo)/g, function (m, n) { return ' ' + (+n >= 1000 ? +n : +n * 1000) + ' '; });
     var MON = /(\d+)\s*(?:شهر|شهور|اشهر|months?|mos?\b|महीने|महीनों|ماہ|مہینے|mahine|buwan)/, YR = /(\d+)\s*(?:سنه|سنوات|سنين|years?|yrs?|साल|سال|saal|taon)/;
     var m = t.match(MON), y = t.match(YR);
     if (m) { out.months = +m[1]; t = t.replace(m[0], ' '); }
@@ -79,7 +80,7 @@ var RASHID = (function () {
 
   /* ---------- wording ---------- */
   var T = {
-    welcome: { ar: 'هلا، أنا راشد، مساعد آلي لمنتجات وخدمات البنك. شنو تبي تسوي اليوم: تختار بطاقة، تحسب تمويل، ولا تسأل عن رسوم؟', en: "Hi, I'm Rashid, an AI assistant for the bank's products and services. What brings you here: choosing a card, estimating financing, or checking a fee?" },
+    welcome: { ar: 'هلا، أنا راشد، مساعد آلي لمنتجات وخدمات البنك. شنو تبي تسوي اليوم: تختار بطاقة أو وديعة، تحسب تمويل، ولا تسأل عن رسوم؟', en: "Hi, I'm Rashid, an AI assistant for the bank's products and services. What brings you here: choosing a card or deposit, estimating financing, or checking a fee?" },
     welcome_emp: { ar: 'هلا، أنا راشد. تبي مساعدة في عرض منتج على عميل، ولا في إجراء أو سياسة؟', en: "Hi, I'm Rashid. Do you need help presenting a product, or with a procedure or policy?" },
     ask_usage: { ar: 'أكيد، خلني أعرف شنو يناسبك أكثر. استخدامك غالباً داخل الكويت، ولا تسافر وايد؟', en: 'Sure. Let me find what suits you. Do you mostly spend in Kuwait, or do you travel often?', hi: 'ज़रूर। आपके लिए सही विकल्प ढूँढते हैं। आप ज़्यादातर कुवैत में खर्च करते हैं या अक्सर यात्रा करते हैं?', ur: 'ضرور۔ آپ کے لیے بہتر آپشن دیکھتے ہیں۔ آپ زیادہ تر کویت میں خرچ کرتے ہیں یا اکثر سفر کرتے ہیں؟', tl: 'Sige po. Alamin natin ang bagay sa inyo. Mas madalas ba kayong gumastos sa Kuwait o madalas kayong bumiyahe?' },
     ask_benefit: { ar: 'تمام. شنو أهم شي عندك: استرداد نقدي، مزايا سفر وصالات، ولا رسوم أقل؟', en: 'Got it. What matters most to you: cashback, travel perks and lounges, or lower fees?', hi: 'समझ गया। आपके लिए सबसे ज़रूरी क्या है: कैशबैक, यात्रा सुविधाएँ और लाउंज, या कम शुल्क?', ur: 'ٹھیک ہے۔ آپ کے لیے سب سے اہم کیا ہے: کیش بیک، سفری سہولیات اور لاؤنج، یا کم فیس؟', tl: 'Sige po. Ano ang pinakamahalaga: cashback, travel perks at lounge, o mas mababang bayad?' },
@@ -104,7 +105,11 @@ var RASHID = (function () {
     calc_note: { ar: 'تقدير إرشادي، يخضع للشروط والأهلية وموافقة البنك النهائية.', en: 'Indicative estimate; subject to applicable terms, eligibility and final bank approval.', hi: 'केवल अनुमान; लागू शर्तों, पात्रता और बैंक की अंतिम स्वीकृति के अधीन।', ur: 'صرف تخمینہ؛ لاگو شرائط، اہلیت اور بینک کی حتمی منظوری کے تابع۔', tl: 'Tantiya lamang; sakop ng mga tuntunin, eligibility at huling pag-apruba ng bangko.' },
     calc_demo: { ar: 'النسبة تجريبية وليست نسبة KIB.', en: 'The rate is a demo value, not a KIB rate.', hi: 'दर डेमो है, KIB की दर नहीं।', ur: 'شرح ڈیمو ہے، KIB کی نہیں۔', tl: 'Demo lang ang rate, hindi rate ng KIB.' },
     calc_off: { ar: 'الحاسبة غير متوفرة حالياً لأن البنك ما اعتمد طريقة الحساب بعد.', en: 'The calculator is unavailable because no approved calculation method is loaded.', hi: 'कैलकुलेटर उपलब्ध नहीं है क्योंकि स्वीकृत गणना पद्धति लोड नहीं है।', ur: 'کیلکولیٹر دستیاب نہیں کیونکہ منظور شدہ طریقہ حساب موجود نہیں۔', tl: 'Hindi available ang calculator dahil walang aprubadong paraan ng pagkalkula.' },
-    ask_deposit: { ar: 'كم المبلغ اللي تبي تودعه، وعلى كم شهر؟ المدد المتوفرة: 1، 3، 6، 12، 18، و24 شهر.', en: 'How much would you like to deposit, and for how many months? Available terms: 1, 3, 6, 12, 18 and 24 months.' },
+    ask_deposit: { ar: 'كم المبلغ اللي تبي تودعه، وعلى كم شهر؟ المدد المتوفرة بالأشهر: {m}.', en: 'How much would you like to deposit, and for how many months? Available terms in months: {m}.', hi: 'आप कितनी राशि और कितने महीनों के लिए जमा करना चाहते हैं? उपलब्ध महीने: {m}।', ur: 'آپ کتنی رقم اور کتنے مہینوں کے لیے جمع کرنا چاہتے ہیں؟ دستیاب مہینے: {m}۔', tl: 'Magkano ang ide-deposit ninyo at ilang buwan? Mga available na buwan: {m}.' },
+    ask_amount_for: { ar: 'مبلغ {a}. تبي تودعه وتكسب أرباح، ولا تبي تمويل بهالمبلغ؟', en: '{a}. Do you want to deposit it and earn profit, or do you need financing for that amount?', hi: '{a}। क्या आप इसे जमा करके लाभ कमाना चाहते हैं, या इतनी राशि का फाइनेंस चाहिए?', ur: '{a}۔ کیا آپ اسے جمع کر کے منافع کمانا چاہتے ہیں، یا اتنی رقم کی فنانسنگ چاہیے؟', tl: '{a}. Gusto ba ninyong i-deposit ito para kumita, o kailangan ninyo ng financing sa halagang ito?' },
+    ask_dep_access: { ar: 'أكيد، خلني أعرف شنو يناسبك أكثر. ممكن تحتاج المبلغ خلال مدة الوديعة، ولا تقدر تتركه لين تنتهي؟', en: 'Sure. Let me find what suits you. Might you need the money during the term, or can you leave it until the end?', hi: 'ज़रूर। आपके लिए सही विकल्प ढूँढते हैं। क्या अवधि के दौरान पैसे की ज़रूरत पड़ सकती है, या आप उसे अंत तक छोड़ सकते हैं?', ur: 'ضرور۔ آپ کے لیے بہتر آپشن دیکھتے ہیں۔ کیا مدت کے دوران رقم کی ضرورت پڑ سکتی ہے، یا آپ اسے آخر تک چھوڑ سکتے ہیں؟', tl: 'Sige po. Alamin natin ang bagay sa inyo. Baka kailanganin ninyo ang pera habang tumatakbo ang term, o kaya ninyong iwan hanggang matapos?' },
+    ask_dep_term: { ar: 'تمام. لأي مدة تبي تودع المبلغ؟', en: 'Got it. How long would you like to deposit it for?', hi: 'समझ गया। आप कितने समय के लिए जमा करना चाहते हैं?', ur: 'ٹھیک ہے۔ آپ کتنی مدت کے لیے جمع کرنا چاہتے ہیں؟', tl: 'Sige po. Gaano katagal ninyo ito ide-deposit?' },
+    ask_dep_amount: { ar: 'سؤال اختياري: كم المبلغ تقريباً؟ عشان أحسب لك العائد المتوقع. تقدر تقول «أفضّل ما أذكر».', en: 'Optional: roughly how much? I can then estimate your return. You can say "prefer not to say".', hi: 'वैकल्पिक: लगभग कितनी राशि? इससे मैं अपेक्षित लाभ बता सकता हूँ। आप "नहीं बताना चाहता" कह सकते हैं।', ur: 'اختیاری: تقریباً کتنی رقم؟ تاکہ میں متوقع منافع بتا سکوں۔ آپ "نہیں بتانا چاہتا" کہہ سکتے ہیں۔', tl: 'Opsyonal: mga magkano? Para matantiya ko ang kita. Puwede ninyong sabihing "ayaw sabihin".' },
     ask_amount: { ar: 'كم تبي المبلغ يصير؟', en: 'What amount would you like instead?', hi: 'राशि कितनी करनी है?', ur: 'رقم کتنی کرنی ہے؟', tl: 'Magkano po ang gusto ninyong halaga?' },
     longer: { ar: 'مدة أطول تقلل القسط وتزيد إجمالي الربح إذا كان فيه ربح.', en: 'A longer term lowers the installment and raises total profit where a profit rate applies.', hi: 'लंबी अवधि से किस्त घटती है, पर लाभ दर होने पर कुल लागत बढ़ती है।', ur: 'لمبی مدت سے قسط کم ہوتی ہے، مگر منافع کی شرح ہو تو کل لاگت بڑھتی ہے۔', tl: 'Mas mababa ang hulog sa mas mahabang termino, pero mas mataas ang kabuuan kung may profit rate.' },
     calc_err: { ar: 'هالقيم خارج الحدود المتاحة: ', en: 'Those values are outside the available limits: ', hi: 'ये मान सीमा से बाहर हैं: ', ur: 'یہ قدریں حد سے باہر ہیں: ', tl: 'Lampas sa limitasyon ang mga ito: ' },
@@ -127,7 +132,7 @@ var RASHID = (function () {
     dep_note: { ar: 'النسب بالدينار حسب آخر إعلان منشور (الربع الأول 2026) وقد تتغير. الأرباح متوقعة وغير مضمونة.', en: 'KWD rates are from the latest published declaration (Q1 2026) and may change. Profit is expected, not guaranteed.', hi: 'दरें KWD में, नवीनतम प्रकाशित घोषणा (Q1 2026) से हैं और बदल सकती हैं। लाभ अपेक्षित है, गारंटी नहीं।', ur: 'شرحیں KWD میں تازہ ترین شائع شدہ اعلان (Q1 2026) کی ہیں اور بدل سکتی ہیں۔ منافع متوقع ہے، ضمانت نہیں۔', tl: 'Ang mga rate sa KWD ay mula sa pinakahuling anunsyo (Q1 2026) at maaaring magbago. Inaasahan ang kita, hindi garantisado.' },
     dep_list: { ar: 'عندنا 4 ودائع متوافقة مع الشريعة:', en: 'There are 4 Sharia-compliant deposits:', hi: '4 शरिया-अनुरूप जमा उपलब्ध हैं:', ur: '4 شریعت کے مطابق ڈپازٹ دستیاب ہیں:', tl: 'May 4 na Sharia-compliant na deposito:' },
     dep_ask: { ar: 'كم تبي تودع، ولأي مدة؟ أحسب لك العائد المتوقع.', en: 'How much would you like to deposit, and for how long? I can estimate the return.', hi: 'आप कितनी राशि और कितने समय के लिए जमा करना चाहते हैं? मैं अनुमान लगा सकता हूँ।', ur: 'آپ کتنی رقم اور کتنی مدت کے لیے جمع کرنا چاہتے ہیں؟ میں اندازہ لگا سکتا ہوں۔', tl: 'Magkano ang ide-deposit ninyo, at gaano katagal? Matatantiya ko ang kita.' },
-    calc_rate: { ar: 'نسبة الأرباح المستخدمة {r}% حسب إعلان {p}، وقد تتغير.', en: 'Uses the {p} declared profit rate of {r}%, which may change.' },
+    calc_rate: { ar: 'نسبة الأرباح المستخدمة {r}% حسب إعلان {p}، وقد تتغير.', en: 'Uses the {p} declared profit rate of {r}%, which may change.', hi: '{p} की घोषित लाभ दर {r}% पर आधारित, जो बदल सकती है।', ur: '{p} کی اعلان کردہ شرح منافع {r}% پر مبنی، جو بدل سکتی ہے۔', tl: 'Batay sa inanunsyong profit rate na {r}% ({p}), na maaaring magbago.' },
     which: { ar: 'أي واحد يهمك أكثر؟', en: 'Which one interests you?', hi: 'आपको कौन सा पसंद है?', ur: 'آپ کو کون سا پسند ہے؟', tl: 'Alin po ang interesado kayo?' },
     want: { ar: 'تبي تقدم عليها، ولا تقارنها مع غيرها؟', en: 'Would you like to apply, or compare it with another option?', hi: 'आवेदन करना चाहेंगे या तुलना?', ur: 'درخواست دینا چاہیں گے یا موازنہ؟', tl: 'Gusto po ba ninyong mag-apply o ikumpara?' }
   };
@@ -138,7 +143,10 @@ var RASHID = (function () {
     cashback: { ar: 'استرداد نقدي', en: 'Cashback', hi: 'कैशबैक', ur: 'کیش بیک', tl: 'Cashback' }, lounge: { ar: 'مزايا سفر وصالات', en: 'Travel perks and lounges', hi: 'यात्रा और लाउंज', ur: 'سفر اور لاؤنج', tl: 'Travel at lounge' }, lowfee: { ar: 'رسوم أقل', en: 'Lower fees', hi: 'कम शुल्क', ur: 'کم فیس', tl: 'Mababang bayad' },
     sal1: { ar: 'أقل من 1,500 د.ك', en: 'Below KD 1,500' }, sal2: { ar: '1,500 إلى 2,999 د.ك', en: 'KD 1,500 to 2,999' }, sal3: { ar: '3,000 د.ك وأكثر', en: 'KD 3,000 or more' }, nosay: { ar: 'أفضّل ما أذكر', en: 'Prefer not to say', hi: 'नहीं बताना चाहता', ur: 'نہیں بتانا چاہتا', tl: 'Ayaw sabihin' },
     apply: { ar: 'أبي أقدم عليها', en: 'I want to apply', hi: 'मैं आवेदन करना चाहता हूँ', ur: 'میں درخواست دینا چاہتا ہوں', tl: 'Gusto kong mag-apply' }, compare: { ar: 'قارن بينهم', en: 'Compare them' }, fees: { ar: 'كم الرسوم؟', en: 'What are the fees?', hi: 'शुल्क कितना है?', ur: 'فیس کتنی ہے؟', tl: 'Magkano ang bayad?' }, notint: { ar: 'مو مهتم', en: 'Not interested' },
-    cards: { ar: 'شنو البطاقات اللي عندكم؟', en: 'Which cards do you have?', hi: 'आपके पास कौन से कार्ड हैं?', ur: 'آپ کے پاس کون سے کارڈ ہیں؟', tl: 'Ano ang mga card ninyo?' }, deposit: { ar: 'احسب عائد الوديعة', en: 'Estimate deposit' }, finance: { ar: 'أبي أحسب تمويل', en: 'Estimate financing', hi: 'फाइनेंस का हिसाब', ur: 'فنانس کا حساب', tl: 'Kalkulahin ang financing' }, transfer: { ar: 'جم عمولة التحويل؟', en: 'What is the transfer fee?', hi: 'ट्रांसफर शुल्क कितना है?', ur: 'ٹرانسفر فیس کتنی ہے؟', tl: 'Magkano ang transfer fee?' },
+    cards: { ar: 'شنو البطاقات اللي عندكم؟', en: 'Which cards do you have?', hi: 'आपके पास कौन से कार्ड हैं?', ur: 'آپ کے پاس کون سے کارڈ ہیں؟', tl: 'Ano ang mga card ninyo?' }, deposit: { ar: 'احسب عائد الوديعة', en: 'Estimate deposit' }, putdep: { ar: 'أبي أودعه', en: 'I want to deposit it', hi: 'जमा करना है', ur: 'ڈپازٹ کرنا ہے', tl: 'Gusto kong i-deposit' }, deposits: { ar: 'شنو الودائع اللي عندكم؟', en: 'Which deposits do you have?', hi: 'आपके पास कौन सी जमा (deposit) हैं?', ur: 'آپ کے پاس کون سے ڈپازٹ ہیں؟', tl: 'Ano ang mga deposit ninyo?' }, alldep: { ar: 'شوف كل الودائع', en: 'Show all deposits', hi: 'सभी जमा दिखाएँ', ur: 'تمام ڈپازٹ دکھائیں', tl: 'Ipakita ang lahat ng deposit' },
+    acc_yes: { ar: 'ممكن أحتاجه', en: 'I may need it', hi: 'ज़रूरत पड़ सकती है', ur: 'ضرورت پڑ سکتی ہے', tl: 'Baka kailanganin ko' }, acc_no: { ar: 'أقدر أتركه', en: 'I can leave it', hi: 'मैं छोड़ सकता हूँ', ur: 'میں چھوڑ سکتا ہوں', tl: 'Kaya kong iwan' },
+    m3: { ar: '3 أشهر', en: '3 months', hi: '3 महीने', ur: '3 ماہ کے لیے', tl: '3 buwan' }, m6: { ar: '6 أشهر', en: '6 months', hi: '6 महीने', ur: '6 ماہ کے لیے', tl: '6 buwan' }, m12: { ar: 'سنة', en: '1 year', hi: '1 साल', ur: '1 سال کے لیے', tl: '1 taon' }, m24: { ar: 'سنتين', en: '2 years', hi: '2 साल', ur: '2 سال کے لیے', tl: '2 taon' }, m36: { ar: '3 سنوات', en: '3 years', hi: '3 साल', ur: '3 سال کے لیے', tl: '3 taon' },
+    a1: { ar: '1,000 د.ك', en: 'KD 1,000' }, a5: { ar: '5,000 د.ك', en: 'KD 5,000' }, a10: { ar: '10,000 د.ك', en: 'KD 10,000' }, finance: { ar: 'أبي أحسب تمويل', en: 'Estimate financing', hi: 'फाइनेंस का हिसाब', ur: 'فنانس کا حساب', tl: 'Kalkulahin ang financing' }, transfer: { ar: 'جم عمولة التحويل؟', en: 'What is the transfer fee?', hi: 'ट्रांसफर शुल्क कितना है?', ur: 'ٹرانسفر فیس کتنی ہے؟', tl: 'Magkano ang transfer fee?' },
     localtr: { ar: 'محلي', en: 'Local', hi: 'स्थानीय', ur: 'مقامی', tl: 'Lokal' }, intltr: { ar: 'دولي', en: 'International', hi: 'अंतरराष्ट्रीय', ur: 'بین الاقوامی', tl: 'International' }, human: { ar: 'أبي أكلم موظف', en: 'Talk to a person', hi: 'कर्मचारी से बात करें', ur: 'ملازم سے بات کریں', tl: 'Makausap ang tao' }, complain: { ar: 'أبي أقدم شكوى', en: 'I want to make a complaint', hi: 'शिकायत दर्ज करनी है', ur: 'شکایت درج کرنی ہے', tl: 'Magreklamo' },
     longer: { ar: 'خلها على مدة أطول', en: 'Make the term longer' }, lower: { ar: 'نزّل المبلغ', en: 'Lower the amount' }, pitch: { ar: 'شلون أعرضها على العميل؟', en: 'How do I present it?' }, terms: { ar: 'الشروط والرسوم', en: 'Terms and fees' }, proc: { ar: 'الإجراء المرتبط', en: 'Related procedure' },
     e1: { ar: 'أبي أعرف عن بطاقة معينة', en: 'I want to know about a card' }, e2: { ar: 'شنو إجراء استلام الشكوى؟', en: 'What is the complaint intake procedure?' }, e3: { ar: 'شنو خطوات إصدار بطاقة بديلة؟', en: 'Steps to issue a replacement card' }
@@ -170,9 +178,10 @@ var RASHID = (function () {
     apply: ['اقدم عليها', 'ابي اقدم علي', 'ابي اقدم', 'ابيها', 'ابي اطلع البطاق', 'مهتم', 'اتصلوا علي', 'يتواصلون معي', 'ابي اطلبها', 'want to apply', 'i want it', 'interested', 'call me', 'callback', 'call back', 'sign me up', 'आवेदन', 'درخواست دینا', 'mag apply', 'mag-apply', 'gusto ko nito'],
     decline: ['مو مهتم', 'ما ابيها', 'مابيها', 'مو مناسب', 'ما تناسبني', 'not interested', 'no thanks', "don't want", 'don t want', 'ayaw ko', 'रुचि नहीं', 'دلچسپی نہیں'],
     calc: ['تمويل', 'قسط', 'اقساط', 'مرابحه', 'حاسبه', 'احسب', 'قرض', 'financing', 'finance', 'installment', 'instalment', 'murabaha', 'loan', 'calculator', 'monthly payment', 'hulog', 'pautang', 'किस्त', 'फाइनेंस', 'लोन', 'قسط', 'فنانس', 'قرض'],
-    dep: ['وديعه', 'ودايع', 'deposit', 'जमा', 'ڈپازٹ'],
+    dep: ['وديعه', 'ودايع', 'اودع', 'استثمر', 'deposit', 'invest', 'जमा', 'ڈپازٹ'],
+    alldep: ['كل الودايع', 'جميع الودايع', 'all deposits', 'सभी जमा', 'تمام ڈپازٹ', 'lahat ng deposit'], accNo: ['اتركه', 'ما احتاج', 'ما راح احتاج', 'مو محتاج', 'leave it', 'won t need', "won't need", "don't need", 'don t need', 'छोड़', 'چھوڑ', 'iwan'], accYes: ['احتاج', 'need', 'withdraw', 'اسحب', 'ज़रूरत', 'ضرورت', 'kailangan'],
     fee: ['رسوم', 'رسم', 'عموله', 'عمولات', 'جم سعر', 'كم سعر', 'تكلفه', 'fee', 'fees', 'commission', 'charge', 'cost', 'how much is', 'magkano', 'bayad sa', 'शुल्क', 'फीस', 'فیس', 'چارجز'],
-    rate: ['نسبه الارباح', 'نسب الارباح', 'نسبه الربح', 'عايد', 'profit rate', 'return rate'],
+    rate: ['ارباح', 'الربح', 'ربحي', 'اربح', 'عايد', 'العوايد', 'الفايده', 'profit', 'return rate', 'returns', 'my return', 'expected return', 'earn', 'लाभ', 'मुनाफ', 'منافع', 'tubo', 'kita ko', 'kikitain'],
     transfer: ['تحويل', 'حواله', 'transfer', 'remittance', 'padala', 'ट्रांसफर', 'ٹرانسفر'],
     intl: ['دولي', 'دوليه', 'خارج الكويت', 'لبرا', 'international', 'abroad', 'overseas', 'अंतरराष्ट्रीय', 'بین الاقوامی', 'sa ibang bansa'], local: ['محلي', 'داخل الكويت', 'داخليه', 'local', 'within kuwait', 'inside kuwait', 'स्थानीय', 'مقامی', 'lokal'],
     cash: ['سحب نقدي', 'سحب كاش', 'السحب', 'cash withdraw', 'withdrawal', 'cash advance', 'नकद', 'نقد'], repl: ['بدل فاقد', 'بديله', 'استبدال', 'replacement'],
@@ -186,6 +195,7 @@ var RASHID = (function () {
     skip: ['افضل ما اذكر', 'ما ابي اقول', 'ما ابي اذكر', 'prefer not', 'rather not', 'skip', 'تخطي', 'नहीं बताना', 'نہیں بتانا', 'ayaw sabihin'],
     yes: ['اي', 'ايه', 'نعم', 'اكيد', 'تمام', 'yes', 'yeah', 'sure', 'ok', 'okay', 'opo', 'oo', 'हाँ', 'हां', 'ہاں', 'haan'], no: ['لا', 'مابي', 'ما ابي', 'no', 'nope', 'hindi', 'नहीं', 'نہیں', 'nahi']
   };
+  function onlyNumberWords(t) { return t.split(' ').every(function (w) { return ARW[w] != null || ENW[w] != null || /^(الاف|الف|thousand|hundred|دينار|دنانير|kd|dinars?|اذا|لو|مبلغ|المبلغ)$/.test(w); }); }
   function word(t, list) { var p = ' ' + t + ' '; for (var i = 0; i < list.length; i++) if (p.indexOf(' ' + list[i] + ' ') >= 0) return true; return false; }
   function findProducts(t, products) {
     var p = ' ' + t + ' ', out = [];
@@ -233,13 +243,35 @@ var RASHID = (function () {
     if (wait === 'fee_scope' && (has(t, W.local) || has(t, W.intl))) return go('fee', 'fee');
     if (isFee && has(t, W.dep) && !prods.length) return go('product', 'deposits');
     if (isFee && !(has(t, W.calc) && !prods.length)) return go('fee', 'fee');
+    var DW = /^dep_/.test(wait || '') && !prods.length && !has(t, W.card) && !has(t, W.calc) && !has(t, W.rate) && !has(t, W.compare) && !has(t, W.account), got = false;
+    function keep(k, v) { state.needs[k] = { value: v, provenance: 'self-reported' }; got = true; }
+    function harvest() {
+      var mo = n.months, am = n.amount; if (!mo && wait === 'dep_term') { if (am && am <= 60) { mo = am; am = null; } else if (!am && has(t, ['شهرين'])) mo = 2; else if (!am && has(t, ['شهر', 'one month', 'a month'])) mo = 1; }
+      if (mo) keep('dep_term', mo); if (am) keep('dep_amount', am);
+      if (has(t, W.accNo)) keep('dep_access', 'no'); else if (has(t, W.accYes)) keep('dep_access', 'yes');
+    }
+    var cur = null; (ctx.products || []).forEach(function (x) { if (x.id === state.product) cur = x; }); var cat = cur && cur.category, pend = state.pend || null; delete state.pend;
+    if (pend && !n.amount && !prods.length && (dep || has(t, W.calc))) n.amount = pend;
+    if (DW && !has(t, W.alldep)) {
+      harvest();
+      if (!got && wait === 'dep_access' && word(t, W.yes)) keep('dep_access', 'yes'); if (!got && wait === 'dep_access' && word(t, W.no)) keep('dep_access', 'no');
+      if (!got && has(t, W.skip)) { state.needs[wait] = { value: 'declined', provenance: 'unknown' }; got = true; }
+      if (got) return go('product', 'dep_guide');
+    }
+    if (dep && !emp && !prods.length && !has(t, W.calc) && !has(t, W.rate) && !has(t, W.compare) && !has(t, W.alldep) && !has(t, ['estimate', 'calculate']) && !(n.amount && n.months)) {
+      ['dep_access', 'dep_term', 'dep_amount'].forEach(function (k) { delete state.needs[k]; }); state.dep_asked = []; harvest(); return go('product', 'dep_guide');
+    }
     if (wait === 'deposit' && (n.amount || n.months) && !has(t, W.calc) && !has(t, W.card)) return go('calculator', 'deposit');
     if (state.calc && (n.amount || n.months || has(t, W.longer) || has(t, W.shorter) || has(t, W.lower) || has(t, W.higher)) && !has(t, W.card) && !(has(t, W.dep) && state.calc.kind !== 'deposit')) return go('calculator', 'adjust');
     if (dep && has(t, W.compare)) return go('product', prods.length > 1 ? 'compare' : 'deposits');
-    if (dep && prods.length && prods[0] !== 'investment_deposit') return go('product', 'details');
+    if (dep && prods.length && ['investment_deposit', 'flexible_deposit', 'long_term_deposit'].indexOf(prods[0]) < 0) return go('product', 'details');
     if (dep && !has(t, W.calc) && !n.amount && !has(t, ['احسب', 'estimate', 'calculate'])) return go('product', prods.length ? 'details' : 'deposits');
     if (dep) return go('calculator', 'deposit');
-    if (has(t, W.rate) && !has(t, W.calc) && !prods.length) return go('product', 'deposits');
+    if (has(t, W.rate) && !has(t, W.calc) && !has(t, W.card) && !prods.length) {
+      if (n.amount && (n.months || cat === 'deposit')) return go('calculator', 'deposit');
+      if (n.amount && !emp) { state.needs.dep_amount = { value: n.amount, provenance: 'self-reported' }; delete state.needs.dep_access; delete state.needs.dep_term; state.dep_asked = []; return go('product', 'dep_guide'); }
+      return go('product', cat === 'deposit' || cat === 'account' || cat === 'finance' ? 'details' : 'deposits');
+    }
     if (has(t, W.calc) && ['housing_finance', 'medical_finance', 'postpay'].indexOf(prods[0]) >= 0) return go('product', 'details');
     if (has(t, W.calc) && !(prods.length && has(t, ['شنو', 'what is', 'عن ', 'about', 'شروط', 'terms', 'eligib']))) return go('calculator', 'finance');
     if (has(t, W.compare)) return go('product', 'compare');
@@ -253,6 +285,9 @@ var RASHID = (function () {
     if (has(t, W.card)) { state.want = 'card'; return go('product', 'discover'); }
     if (has(t, W.account)) { state.want = 'account'; return go('product', 'accounts'); }
     if (answered) return go('product', 'discover');
+    if (n.amount >= 50 && !n.phone && !emp && (/^\D*[\d,.]+\D*$/.test(t.replace(/(\d)\s(?=\d)/g, '$1')) || n.months || onlyNumberWords(t)) && t.split(' ').length <= 8) {
+      if (cat === 'deposit') return go('calculator', 'deposit'); if (cat === 'finance') return go('calculator', 'finance'); state.pend = n.amount; return go('general', 'amount_ask');
+    }
     if (lab.sentiment === 'positive') return go('general', 'thanks');
     if (word(t, W.greet) && t.split(' ').length <= 6) return go('general', 'greet');
     return go('policy', 'search');
@@ -333,18 +368,19 @@ var RASHID = (function () {
     var L = u.lang, st = u.state, n = u.n, kind = u.intent === 'deposit' ? 'deposit' : u.intent === 'adjust' ? st.calc.kind : 'finance';
     var rules = kb.rules.filter(function (r) { return r.kind === kind; });
     if (!rules.length) return out(u, tr('calc_off', L), { topic: 'calculator', events: [{ type: 'knowledge_gap', data: { service: 'calculator' } }], suggestions: sug(['human'], L) });
-    var rule = byId(rules, st.calc && st.calc.rule_id) || rules[0]; u.products.forEach(function (p) { rules.forEach(function (r) { if (r.product_id === p) rule = r; }); });
+    var rule = byId(rules, st.calc && st.calc.rule_id) || rules[0]; if (kind === 'deposit') { rule = byId(rules, st.calc && st.calc.rule_id) || byId(rules, 'r_deposit_term_v1') || rules[0]; rules.forEach(function (r) { if (r.product_id === st.product) rule = r; }); } u.products.forEach(function (p) { rules.forEach(function (r) { if (r.product_id === p) rule = r; }); });
     if (u.intent !== 'adjust' && has(u.t, ['سياره', 'car', 'مرابحه', 'murabaha'])) rules.forEach(function (r) { if (r.product_id === 'consumer_finance') rule = r; });
     var c = st.calc && st.calc.kind === kind ? st.calc : { kind: kind }, opened = !st.calc || st.calc.kind !== kind, steps = rule.rates ? rule.rates.map(function (x) { return x.months; }) : [3, 6, 12, 24, 36, 48, 60], note = '';
-    if (n.amount) c.amount = n.amount; if (n.months) c.months = n.months;
+    if (n.amount) c.amount = n.amount; if (n.months) c.months = n.months; if (rule.rates && rule.rates.length === 1 && !n.months) c.months = rule.rates[0].months;
     if (n.obligations != null) c.obligations = n.obligations;
     if (!n.months && has(u.t, W.longer) && c.months) { var lg = steps.filter(function (x) { return x > c.months && x <= rule.max_months; })[0]; if (lg) c.months = lg; note = kind === 'finance' ? ' ' + tr('longer', L) : ''; }
     if (!n.months && has(u.t, W.shorter) && c.months) { var sh = steps.filter(function (x) { return x < c.months && x >= rule.min_months; }).pop(); if (sh) c.months = sh; }
     c.rule_id = rule.id; st.calc = c; st.product = rule.product_id; st.await = null;
-    var disp = { amount: c.amount || (kind === 'finance' ? 5000 : 10000), months: c.months || (kind === 'finance' ? 36 : 12), salary: n.salary || null, obligations: c.obligations || null }, res = calculate(rule, disp), comp = [calcComponent(rule, rules, disp, res)], ev = [{ type: opened ? 'calculator_opened' : 'scenario_recalculated', product_id: rule.product_id }];
+    var disp = { amount: c.amount || (kind === 'finance' ? 5000 : 10000), months: c.months || (kind === 'finance' ? 36 : steps.indexOf(12) >= 0 ? 12 : steps[0]), salary: n.salary || null, obligations: c.obligations || null }, res = calculate(rule, disp), comp = [calcComponent(rule, rules, disp, res)], ev = [{ type: opened ? 'calculator_opened' : 'scenario_recalculated', product_id: rule.product_id }];
     var so = [src(kb, rule.source)], sg = kind === 'finance' ? sug(['longer', 'lower', 'apply'], L) : sug(['longer', 'apply'], L);
     if ((has(u.t, W.lower) || has(u.t, W.higher)) && !n.amount) return out(u, tr('ask_amount', L), { topic: 'calculator', components: comp, sources: so, events: ev });
-    if (!c.amount || !c.months) { c.amount = c.amount || null; return out(u, tr(kind === 'deposit' ? 'ask_deposit' : 'ask_finance', L), { topic: 'calculator', components: comp, sources: so, events: ev, suggestions: kind === 'deposit' ? (L === 'ar' ? ['5,000 على 6 شهر', '10,000 على 12 شهر'] : ['5,000 over 6 months', '10,000 over 12 months']) : L === 'ar' ? ['5,000 على 36 شهر', '10,000 على 48 شهر'] : ['5,000 over 36 months', '10,000 over 48 months'] }); }
+    if (kind === 'deposit' && c.amount && !c.months) return out(u, tr('ask_dep_term', L), { topic: 'calculator', components: comp, sources: so, events: ev, suggestions: sug(steps.indexOf(24) >= 0 ? ['m3', 'm6', 'm12', 'm24'] : ['m3', 'm6', 'm12'], L) });
+    if (!c.amount || !c.months) { c.amount = c.amount || null; return out(u, tr(kind === 'deposit' ? 'ask_deposit' : 'ask_finance', L, { m: steps.join(L === 'ar' ? '، ' : ', ') }), { topic: 'calculator', components: comp, sources: so, events: ev, suggestions: kind === 'deposit' && c.months ? sug(['a1', 'a5', 'a10'], L) : kind === 'deposit' ? (L === 'ar' ? ['5,000 على 6 شهر', '10,000 على 12 شهر'] : ['5,000 over 6 months', '10,000 over 12 months']) : L === 'ar' ? ['5,000 على 36 شهر', '10,000 على 48 شهر'] : ['5,000 over 36 months', '10,000 over 48 months'] }); }
     if (!res.ok) return out(u, tr('calc_err', L) + calcErr(res.errors, L), { topic: 'calculator', components: comp, sources: so, events: ev, suggestions: sg });
     var r = kind === 'finance' ? tr('calc_res', L, { a: kd(res.amount, L), m: res.months, i: kd(res.installment, L), t: kd(res.total, L) }) : tr('dep_res', L, { a: kd(res.amount, L), m: res.months, i: kd(res.profit, L), t: kd(res.total, L) });
     r = pick(rule.label, L) + '\n' + r + note + (res.rate ? ' ' + tr('calc_rate', L, { r: res.rate, p: pick(rule.period, L) }) : rule.rate_bp ? ' ' + tr('calc_demo', L) : '') + '\n' + tr('calc_note', L);
@@ -372,19 +408,44 @@ var RASHID = (function () {
     }).sort(function (a, b) { return b.s - a.s; });
   }
   function feeLine(x, L) { return x.fees[0] ? tr('fee_label', L) + x.fees[0] : x.unknowns[0] ? tr('unknown', L) + x.unknowns[0] : ''; }
+  /* deposits: ask, then recommend, like the cards */
+  function depGuide(u, kb) {
+    var L = u.lang, st = u.state, N = st.needs, ask = null, val = function (k) { var v = N[k] && N[k].value; return v === 'declined' ? null : v; }; st.dep_asked = st.dep_asked || [];
+    ['dep_access', 'dep_term', 'dep_amount'].forEach(function (k) { if (!ask && !N[k] && st.dep_asked.indexOf(k) < 0) ask = k; });
+    var acc = val('dep_access'), mo = val('dep_term'), am = val('dep_amount');
+    if (ask) { st.dep_asked.push(ask); st.await = ask; return out(u, tr('ask_' + ask, L), { topic: 'product', events: st.dep_asked.length === 1 ? [{ type: 'discovery_started' }] : [], suggestions: sug(ask === 'dep_access' ? ['acc_yes', 'acc_no', 'alldep'] : ask === 'dep_term' ? (acc === 'yes' ? ['m3', 'm6', 'm12'] : ['m3', 'm6', 'm12', 'm24', 'm36']) : ['a1', 'a5', 'a10', 'nosay'], L) }); }
+    var P = function (id) { return byId(kb.products, id); }, id, alt, why = [], sav = P('saving_account');
+    if (acc === 'yes') { id = 'flexible_deposit'; alt = am && am < 1000 && sav ? 'saving_account' : 'investment_deposit'; why.push({ ar: 'ممكن تحتاج المبلغ، وهالوديعة تسمح لك تسحب وتودع خلال المدة', en: 'you may need the money, and this deposit lets you add or withdraw during the term' }); if (mo > 12) why.push({ ar: 'أطول مدة لها 12 شهر', en: 'its longest term is 12 months' }); }
+    else if (mo > 24) { id = 'long_term_deposit'; alt = 'investment_deposit'; why.push({ ar: 'تبي مدة طويلة، ونسبتها 4.125% هي الأعلى بين الودائع', en: 'you want a long term, and its 4.125% rate is the highest of the deposits' }); if (mo !== 36) why.push({ ar: 'مدتها ثابتة 36 شهر', en: 'its term is fixed at 36 months' }); }
+    else if (am && am < 1000 && sav) { id = 'saving_account'; alt = 'flexible_deposit'; why.push({ ar: 'المبلغ أقل من 1,000 د.ك، وهو الحد الأدنى لوديعة KIB لأجل، وحساب التوفير بدون حد أدنى', en: 'the amount is below the KD 1,000 minimum of the KIB Term Deposit, and the savings account has no minimum' }); }
+    else { id = 'investment_deposit'; alt = mo >= 18 ? 'long_term_deposit' : 'flexible_deposit'; why.push(acc === 'no' ? { ar: 'تقدر تترك المبلغ لين تنتهي المدة، فتستفيد من نسبة أعلى من الوديعة المرنة', en: 'you can leave the money until the end, so you get a higher rate than the Flexible Deposit' } : { ar: 'مددها كثيرة ونسبتها أعلى من الوديعة المرنة', en: 'it has many terms and a higher rate than the Flexible Deposit' }); }
+    var p = P(id), q = P(alt), rule = kb.rules.filter(function (r) { return r.kind === 'deposit' && r.product_id === id; })[0], est = '', comp = null, near = null;
+    if (!p) return out(u, tr('not_found', L), { topic: 'product', events: [{ type: 'knowledge_gap' }], suggestions: sug(['human'], L) });
+    if (rule) {
+      if (mo || rule.rates.length === 1) near = rule.rates.map(function (r) { return r.months; }).sort(function (a, b) { return Math.abs(a - (mo || a)) - Math.abs(b - (mo || b)) || b - a; })[0];
+      if (near && mo && near !== mo && id === 'investment_deposit') why.push({ ar: 'أقرب مدة متوفرة لطلبك ' + near + ' شهر', en: 'the closest available term is ' + near + ' months' });
+      if (near && am) { var inp = { amount: am, months: near, salary: null, obligations: null }, res = calculate(rule, inp); comp = calcComponent(rule, kb.rules.filter(function (r) { return r.kind === 'deposit'; }), inp, res); est = res.ok ? tr('dep_res', L, { a: kd(am, L), m: near, i: kd(res.profit, L), t: kd(res.total, L) }) + ' ' + tr('calc_rate', L, { r: res.rate, p: pick(rule.period, L) }) : tr('calc_err', L) + calcErr(res.errors, L); }
+      st.calc = { kind: 'deposit', rule_id: rule.id, amount: am || null, months: near }; st.await = 'deposit';
+    } else { st.await = null; st.calc = null; }
+    st.product = id; st.recommended = [id].concat(q ? [alt] : []);
+    var va = cardView(p, kb, L, why.map(function (w) { return pick(w, L); })), vb = q && cardView(q, kb, L), rr = [tr('rec', L) + ' ' + va.name, tr('because', L) + va.why.join(L === 'ar' ? '، و' : ', and '), '• ' + va.benefits.slice(0, 3).join('\n• '), est, feeLine(va, L)];
+    if (vb) rr.push(tr('alt', L) + vb.name + ': ' + vb.summary); rr.push(est ? '' : tr('dep_note', L), tr('prelim', L));
+    return out(u, rr.filter(Boolean).join('\n'), { topic: 'product', components: [{ type: 'products', items: [va].concat(vb ? [vb] : []) }].concat(comp ? [comp] : []), sources: [va.source].concat(vb ? [vb.source] : []), events: st.recommended.map(function (i) { return { type: 'product_recommended', product_id: i }; }), suggestions: sug((rule && !est ? ['deposit'] : []).concat(['apply', 'compare', 'notint']), L) });
+  }
   function product(u, kb) {
+    if (u.intent === 'dep_guide') return depGuide(u, kb);
     var L = u.lang, st = u.state, p = byId(kb.products, u.products[0] || st.product), ask = null;
     if (u.intent === 'emp_clarify') { st.await = 'emp_task'; return out(u, (u.products.length && p ? pick(p.name, L) + '. ' : '') + tr('emp_clarify', L), { topic: 'product', events: p && u.products.length ? [{ type: 'product_inquired', product_id: p.id }] : [], suggestions: sug(['pitch', 'terms', 'proc'], L) }); }
     if (u.intent === 'coach') {
       if (!p) { st.await = 'emp_task'; return out(u, tr('ask_fee_product', L), { topic: 'product', suggestions: kb.products.filter(function (x) { return !x.demo; }).slice(0, 4).map(function (x) { return pick(x.name, L); }) }); }
       var v = cardView(p, kb, L), ar = L === 'ar';
-      var r = [ar ? 'عرض ' + v.name + ':' : 'Presenting ' + v.name + ':', (ar ? '1. ابدأ بسؤال: ' : '1. Open with: ') + (p.category === 'finance' ? (ar ? '«شنو تبي تمول، وعلى كم شهر؟»' : '"What do you want to finance, and over how long?"') : p.category === 'account' ? (ar ? '«التوفير لك ولا لعيالك؟»' : '"Is this savings for you or your children?"') : (ar ? '«استخدامك أكثر داخل الكويت ولا في السفر؟»' : '"Do you spend more in Kuwait or while travelling?"')),
+      var r = [ar ? 'عرض ' + v.name + ':' : 'Presenting ' + v.name + ':', (ar ? '1. ابدأ بسؤال: ' : '1. Open with: ') + (p.category === 'finance' ? (ar ? '«شنو تبي تمول، وعلى كم شهر؟»' : '"What do you want to finance, and over how long?"') : p.category === 'account' ? (ar ? '«التوفير لك ولا لعيالك؟»' : '"Is this savings for you or your children?"') : p.category === 'deposit' ? (ar ? '«ممكن تحتاج المبلغ خلال المدة، ولا تقدر تتركه؟»' : '"Might you need the money during the term, or can you leave it?"') : (ar ? '«استخدامك أكثر داخل الكويت ولا في السفر؟»' : '"Do you spend more in Kuwait or while travelling?"')),
         (ar ? '2. الفايدة الأساسية: ' : '2. Lead benefit: ') + v.benefits[0], (ar ? '3. اذكر الرسوم: ' : '3. State the fees: ') + (v.fees.join(ar ? '، ' : '; ') || (ar ? 'غير موجودة في مصادري، راجع التعرفة الرسمية قبل ما تذكر رقم' : 'not in my sources; check the official tariff before quoting a number')),
         (ar ? '4. إذا قال «الرسوم غالية»: اربطها بـ«' : '4. If they say "it costs too much": link it to "') + (v.benefits[1] || v.benefits[0]) + (ar ? '» واسأله إذا راح يستخدمها.' : '" and ask whether they would use it.'),
         (ar ? '5. إذا قال «بفكر»: لخص له نقطتين واعرض عليه اتصال بموافقته.' : '5. If they say "let me think": recap two points and offer a callback with their consent.'), (ar ? 'انتبه: لا تعد بالموافقة. ' : 'Careful: never promise approval. ') + (v.unknowns.length ? tr('unknown', L) + v.unknowns.join(', ') : '')];
       return out(u, r.join('\n'), { topic: 'product', sources: [v.source], components: [{ type: 'products', items: [v] }], events: [{ type: 'product_inquired', product_id: p.id }, { type: 'coaching_given', product_id: p.id }], suggestions: sug(['terms', 'proc'], L) });
     }
-    if (u.intent === 'deposits' || (u.intent === 'compare' && u.products.length < 2 && p && p.category === 'deposit')) {
+    if (u.intent === 'deposits' || (u.intent === 'compare' && u.products.length < 2 && p && p.category === 'deposit' && !(st.recommended && st.recommended.length > 1 && st.recommended.indexOf(p.id) >= 0))) {
       var dl = kb.products.filter(function (x) { return x.category === 'deposit'; }).map(function (x) { return cardView(x, kb, L); }); if (!dl.length) return out(u, tr('not_found', L), { topic: 'product', events: [{ type: 'knowledge_gap' }], suggestions: sug(['human'], L) });
       st.await = 'deposit'; st.product = 'investment_deposit';
       return out(u, [tr('dep_list', L)].concat(dl.map(function (x) { return '• ' + x.name + ': ' + x.summary; }), tr('dep_note', L), tr('dep_ask', L)).join('\n'), { topic: 'product', components: [{ type: 'products', items: dl }], sources: dl.map(function (x) { return x.source; }), events: dl.map(function (x) { return { type: 'product_inquired', product_id: x.id }; }), suggestions: dl.map(function (x) { return x.name; }) });
@@ -398,8 +459,8 @@ var RASHID = (function () {
     if (u.intent === 'details' && p) {
       var d = cardView(p, kb, L), tx = [d.name + ': ' + d.summary].concat(d.benefits.map(function (b) { return '• ' + b; }));
       if (d.eligibility.length) tx.push((L === 'ar' ? 'الشروط: ' : 'Eligibility: ') + d.eligibility.join(L === 'ar' ? '، ' : '; ')); if (d.fees.length) tx.push(tr('fee_label', L) + d.fees.join(L === 'ar' ? '، ' : '; ')); if (d.unknowns.length) tx.push(tr('unknown', L) + d.unknowns.join(', '));
-      if (p.category === 'deposit') tx.push(tr('dep_note', L)); if (p.id === 'investment_deposit' && u.audience === 'customer') { tx.push(tr('dep_ask', L)); st.await = 'deposit'; } else if (u.audience === 'customer') tx.push(tr('want', L)); st.recommended = st.recommended || [];
-      return out(u, tx.join('\n'), { topic: 'product', components: [{ type: 'products', items: [d] }], sources: [d.source], events: [{ type: 'product_inquired', product_id: p.id }], suggestions: u.audience === 'employee' ? sug(['pitch', 'proc'], L) : p.category === 'finance' ? sug(['finance', 'apply'], L) : p.category === 'deposit' ? sug(p.id === 'investment_deposit' ? ['deposit', 'apply', 'compare'] : ['apply', 'compare'], L) : sug(['apply', 'fees', 'compare'], L) });
+      if (p.category === 'deposit') tx.push(tr('dep_note', L)); if (['investment_deposit', 'flexible_deposit', 'long_term_deposit'].indexOf(p.id) >= 0 && u.audience === 'customer') { tx.push(tr('dep_ask', L)); st.await = 'deposit'; } else if (u.audience === 'customer') tx.push(tr('want', L)); st.recommended = st.recommended || [];
+      return out(u, tx.join('\n'), { topic: 'product', components: [{ type: 'products', items: [d] }], sources: [d.source], events: [{ type: 'product_inquired', product_id: p.id }], suggestions: u.audience === 'employee' ? sug(['pitch', 'proc'], L) : p.category === 'finance' ? sug(['finance', 'apply'], L) : p.category === 'deposit' ? sug(p.id !== 'wakala_deposit' ? ['deposit', 'apply', 'compare'] : ['apply', 'compare'], L) : sug(['apply', 'fees', 'compare'], L) });
     }
     if (u.intent === 'accounts') {
       var ac = kb.products.filter(function (x) { return x.category === 'account'; }).map(function (x) { return cardView(x, kb, L); });
@@ -448,8 +509,9 @@ var RASHID = (function () {
       case 'complaint': st.await = 'complaint'; return out(u, tr('cmp_ask', L), { topic: 'complaint', events: [{ type: 'complaint_started' }] });
       case 'complaint_details': st.await = null; return out(u, tr('cmp_done', L, { r: '{ref}' }), { topic: 'complaint', events: [{ type: 'complaint_recorded', product_id: p ? p.id : null }], action: { kind: 'complaint', product_id: p ? p.id : null, summary: u.text.slice(0, 600) }, suggestions: sug(['human'], L) });
       case 'dissatisfaction': return out(u, tr('sorry', L), { topic: 'complaint', events: [{ type: 'dissatisfaction_detected' }], action: { kind: 'recovery', silent: true, summary: u.text.slice(0, 300) }, suggestions: sug(['complain', 'human'], L) });
+      case 'amount_ask': return out(u, tr('ask_amount_for', L, { a: kd(u.n.amount, L) }), { topic: 'product', suggestions: sug(['putdep', 'finance'], L) });
       case 'thanks': return out(u, tr('thanks', L), { topic: 'other', suggestions: sug(['fees', 'finance'], L) });
-      default: return out(u, tr(u.audience === 'employee' ? 'emp_clarify' : 'greet', L), { topic: 'other', suggestions: u.audience === 'employee' ? sug(['e1', 'e2', 'e3'], L) : sug(['cards', 'finance', 'transfer'], L) });
+      default: return out(u, tr(u.audience === 'employee' ? 'emp_clarify' : 'greet', L), { topic: 'other', suggestions: u.audience === 'employee' ? sug(['e1', 'e2', 'e3'], L) : sug(['cards', 'deposits', 'finance', 'transfer'], L) });
     }
   }
   var SP = { general: general, product: product, policy: policy, fee: fee, calculator: calculator };
@@ -458,7 +520,7 @@ var RASHID = (function () {
     return { products: f(kb.products), fees: f(kb.fees), sources: kb.sources || [], rules: f(kb.rules), docs: (kb.docs || []).filter(function (d) { return (audience === 'employee' || d.audience === 'public') && (!live || d.demo === false); }), settings: kb.settings || {} };
   }
   function finish(a, ref, red) { a.reply = a.reply.split('{ref}').join(ref || '-'); if (red && red.length) a.reply = tr('secret', a.lang) + '\n' + a.reply; return a; }
-  function welcome(aud, loc) { return { reply: tr(aud === 'employee' ? 'welcome_emp' : 'welcome', loc), lang: loc, dir: RTL[loc] ? 'rtl' : 'ltr', intent: 'welcome', topic: 'other', components: [], sources: [], suggestions: aud === 'employee' ? sug(['e1', 'e2', 'e3'], loc) : sug(['cards', 'finance', 'transfer'], loc) }; }
+  function welcome(aud, loc) { return { reply: tr(aud === 'employee' ? 'welcome_emp' : 'welcome', loc), lang: loc, dir: RTL[loc] ? 'rtl' : 'ltr', intent: 'welcome', topic: 'other', components: [], sources: [], suggestions: aud === 'employee' ? sug(['e1', 'e2', 'e3'], loc) : sug(['cards', 'deposits', 'finance', 'transfer'], loc) }; }
   function turn(text, state, ctx, kb) { var red = redact(text), k = filterKb(kb, ctx.mode, ctx.audience); var u = understand(red.text, state, { audience: ctx.audience, products: k.products }); var a = SP[u.specialist](u, k); a.redactions = red.found; a.clean = red.text; a.specialist = u.specialist; return a; }
 
   /* ---------- optional AI wording, checked against the evidence ---------- */
