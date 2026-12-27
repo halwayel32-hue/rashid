@@ -147,8 +147,9 @@ var RASHID = (function () {
     return String(s == null ? '' : s).replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; })
       .replace(/[۰-۹]/g, function (d) { return d.charCodeAt(0) - 1776; }).replace(/[०-९]/g, function (d) { return d.charCodeAt(0) - 2406; });
   }
+  function plain(s) { return String(s == null ? '' : s).replace(/[\u00C0-\u024F]/g, function (c) { return c.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }).replace(/([A-Za-z])[\u0300-\u036f]+/g, '$1'); }
   function norm(s) {
-    return digits(s).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    return digits(plain(s)).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
       .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/[؟?!.,،؛:"'«»()\[\]।۔]/g, ' ').replace(/\s+/g, ' ').trim();
   }
   function has(t, list) { for (var i = 0; i < list.length; i++) if (t.indexOf(list[i]) >= 0) return true; return false; }
@@ -183,27 +184,28 @@ var RASHID = (function () {
       if (/[ٹڈڑںےہھکی]/.test(t) || /(^|\s)(کیا|ہے|کا|کی|کے|مجھے|میں)(\s|$)/.test(t)) return 'ur';
       return 'ar';
     }
-    var w = t.toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(Boolean);
+    var acc = /[àâçèéêëîïôùûüœ]/i.test(t.normalize('NFC')); var w = plain(t).toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(Boolean);
     if (!w.length) return prev || 'ar';
     var tl = 0, ru = 0, en = 0;
     w.forEach(function (x) { if (TL.indexOf(x) > 0) tl++; if (RU.indexOf(x) > 0) ru++; if (EN.indexOf(x) > 0) en++; });
     if (tl >= 2 && tl >= en || (tl === 1 && w.length <= 2 && /salamat|kumusta|kamusta|magkano/.test(w.join(' ')))) return 'tl';
     if (ru >= 2 && ru > en) return 'ur';
-    if (prev && prev !== 'en') {
+    if (prev && prev !== 'en' && !acc) {
       if (prev !== 'ar' && ownChip(t, prev)) return prev;
       if (prev === 'ar' ? w.every(function (x) { return NAMES.indexOf(x) > 0; }) : en === 0 && w.length <= 3 && !w.some(function (x) { return ENX.indexOf(x) > 0; })) return prev;
     }
     return 'en';
   }
   var NAMES = ' visa mastercard infinite signature platinum gold classic prepaid multicurrency buynow postpay kib kwd kd usd gbp eur euro euros dollar dollars otp atm pin sms iban ok okay k x '.split(' ');
-  var ENX = ' english deposit deposits account accounts savings financing loan cards minimum rate rates profit '.split(' ');
+  var ENX = ' english deposit deposits deposite depot depots diposit depost depo account accounts savings financing loan cards minimum rate rates profit '.split(' ');
   function ownChip(t, prev) { // some buttons exist only in English for hi, ur and tl: pressing one is not a change of language
     t = t.trim(); if (/^[\d,]+ over \d+ months$/.test(t) || /^no$/i.test(t)) return true;
     return Object.keys(S).some(function (k) { return S[k][prev] ? S[k][prev] === t : S[k].en === t; });
   }
   /* 2. "in English", "تكلم عربي": a request to change the language */
-  var LNAME = { en: ['english', 'انجلش', 'انجليش', 'انكلش', 'انغلش', 'انجليزي', 'انجليزيه', 'انقليزي', 'انقليزيه', 'انكليزي', 'انكليزيه', 'انگریزی', 'अंग्रेजी', 'अंग्रेज़ी', 'इंग्लिश', 'ingles', 'angrezi'], ar: ['arabic', 'عربي', 'عربيه', 'عربی', 'अरबी', 'arabe'], hi: ['hindi', 'هندي', 'هنديه', 'ہندی', 'हिंदी', 'हिन्दी'], ur: ['urdu', 'اردو', 'اوردو', 'उर्दू'], tl: ['tagalog', 'filipino', 'pilipino', 'فلبيني', 'فلبينيه', 'تاغالوغ', 'टैगालोग', 'ٹیگالوگ'] };
-  var LFILL = ' ان سبيك بليز in to into speak talk use reply answer respond write say switch change translate continue repeat language the a please pls can could you we i want need it that this only now me with my not why explain again is ok hi hello rashid تكلم تكلمني تتكلم تحدث كلمني حجي احجي رد ردي جاوب جاوبني اكتب ابي ابيها ابيه اريد ممكن تقدر باللغه اللغه لغه لو سمحت من فضلك الي علي معي معاي غير حول خلها خلنا نتكلم قول ترجم ترجمها ليش مو بس راشد في में मे से बात करो करें कीजिए बोलो बोलें बोलिए जवाब दो दें कृपया भाषा मुझे चाहिए میں بات کریں کرو بولیں بولو جواب دیں براہ کرم زبان مجھے چاہیے sa ng ang mag magsalita salita po nga paki wika tayo ako gusto ko sagot sumagot naman mein baat karo karen bolo bolen '.split(' ');
+  var LOTHER = ['french', 'francais', 'فرنسي', 'فرنسيه', 'spanish', 'espanol', 'turkish', 'turkce', 'تركي', 'persian', 'farsi', 'فارسي', 'bengali', 'bangla', 'بنغالي', 'malayalam', 'مليباري', 'tamil', 'telugu', 'nepali', 'german', 'deutsch', 'russian', 'chinese'];
+  var LNAME = { no: LOTHER, en: ['english', 'انجلش', 'انجليش', 'انكلش', 'انغلش', 'انجليزي', 'انجليزيه', 'انقليزي', 'انقليزيه', 'انكليزي', 'انكليزيه', 'انگریزی', 'अंग्रेजी', 'अंग्रेज़ी', 'इंग्लिश', 'ingles', 'angrezi'], ar: ['arabic', 'عربي', 'عربيه', 'عربی', 'अरबी', 'arabe'], hi: ['hindi', 'هندي', 'هنديه', 'ہندی', 'हिंदी', 'हिन्दी'], ur: ['urdu', 'اردو', 'اوردو', 'उर्दू'], tl: ['tagalog', 'filipino', 'pilipino', 'فلبيني', 'فلبينيه', 'تاغالوغ', 'टैगालोग', 'ٹیگالوگ'] };
+  var LFILL = ' ان سبيك بليز en parle parlez moi sil vous plait in to into speak talk use reply answer respond write say switch change translate continue repeat language the a please pls can could you we i want need it that this only now me with my not why explain again is ok hi hello rashid تكلم تكلمني تتكلم تحدث كلمني حجي احجي رد ردي جاوب جاوبني اكتب ابي ابيها ابيه اريد ممكن تقدر باللغه اللغه لغه لو سمحت من فضلك الي علي معي معاي غير حول خلها خلنا نتكلم قول ترجم ترجمها ليش مو بس راشد في में मे से बात करो करें कीजिए बोलो बोलें बोलिए जवाब दो दें कृपया भाषा मुझे चाहिए میں بات کریں کرو بولیں بولو جواب دیں براہ کرم زبان مجھے چاہیے sa ng ang mag magsalita salita po nga paki wika tayo ako gusto ko sagot sumagot naman mein baat karo karen bolo bolen '.split(' ');
   function langAsk(t) {
     var w = t.split(' ').filter(Boolean), hit = null; if (!w.length || w.length > 8) return null;
     var ok = w.every(function (x) {
@@ -268,6 +270,7 @@ var RASHID = (function () {
     calc_demo: { ar: 'النسبة تجريبية وليست نسبة KIB.', en: 'The rate is a demo value, not a KIB rate.', hi: 'दर डेमो है, KIB की दर नहीं।', ur: 'شرح ڈیمو ہے، KIB کی نہیں۔', tl: 'Demo lang ang rate, hindi rate ng KIB.' },
     calc_off: { ar: 'الحاسبة غير متوفرة حالياً لأن البنك ما اعتمد طريقة الحساب بعد.', en: 'The calculator is unavailable because no approved calculation method is loaded.', hi: 'कैलकुलेटर उपलब्ध नहीं है क्योंकि स्वीकृत गणना पद्धति लोड नहीं है।', ur: 'کیلکولیٹر دستیاب نہیں کیونکہ منظور شدہ طریقہ حساب موجود نہیں۔', tl: 'Hindi available ang calculator dahil walang aprubadong paraan ng pagkalkula.' },
     ask_deposit: { ar: 'كم المبلغ اللي تبي تودعه، وعلى كم شهر؟ المدد المتوفرة بالأشهر: {m}.', en: 'How much would you like to deposit, and for how many months? Available terms in months: {m}.', hi: 'आप कितनी राशि और कितने महीनों के लिए जमा करना चाहते हैं? उपलब्ध महीने: {m}।', ur: 'آپ کتنی رقم اور کتنے مہینوں کے لیے جمع کرنا چاہتے ہیں؟ دستیاب مہینے: {m}۔', tl: 'Magkano ang ide-deposit ninyo at ilang buwan? Mga available na buwan: {m}.' },
+    lang_no: { ar: 'أتكلم العربي والإنجليزي والهندي والأردو والفلبيني. بأي لغة تبي نكمل؟', en: 'I can speak Arabic, English, Hindi, Urdu and Filipino. Which would you like?', hi: 'मैं अरबी, अंग्रेज़ी, हिंदी, उर्दू और फ़िलिपीनो में बात कर सकता हूँ। आप कौन सी भाषा चाहेंगे?', ur: 'میں عربی، انگریزی، ہندی، اردو اور فلپائنی میں بات کر سکتا ہوں۔ آپ کون سی زبان چاہیں گے؟', tl: 'Nakakapagsalita ako ng Arabic, English, Hindi, Urdu at Filipino. Alin po ang gusto ninyo?' },
     lang_ok: { ar: 'أكيد، نكمل بالعربي. شلون أقدر أساعدك؟', en: "Sure, let's continue in English. How can I help?", hi: 'ज़रूर, हिंदी में बात करते हैं। मैं कैसे मदद करूँ?', ur: 'ضرور، اردو میں بات کرتے ہیں۔ میں کیسے مدد کروں؟', tl: 'Sige po, mag-Filipino tayo. Paano ako makakatulong?' },
     ask_amount_for: { ar: 'مبلغ {a}. تبي تودعه وتكسب أرباح، ولا تبي تمويل بهالمبلغ؟', en: '{a}. Do you want to deposit it and earn profit, or do you need financing for that amount?', hi: '{a}। क्या आप इसे जमा करके लाभ कमाना चाहते हैं, या इतनी राशि का फाइनेंस चाहिए?', ur: '{a}۔ کیا آپ اسے جمع کر کے منافع کمانا چاہتے ہیں، یا اتنی رقم کی فنانسنگ چاہیے؟', tl: '{a}. Gusto ba ninyong i-deposit ito para kumita, o kailangan ninyo ng financing sa halagang ito?' },
     ask_dep_access: { ar: 'أكيد، خلني أعرف شنو يناسبك أكثر. ممكن تحتاج المبلغ خلال مدة الوديعة، ولا تقدر تتركه لين تنتهي؟', en: 'Sure. Let me find what suits you. Might you need the money during the term, or can you leave it until the end?', hi: 'ज़रूर। आपके लिए सही विकल्प ढूँढते हैं। क्या अवधि के दौरान पैसे की ज़रूरत पड़ सकती है, या आप उसे अंत तक छोड़ सकते हैं?', ur: 'ضرور۔ آپ کے لیے بہتر آپشن دیکھتے ہیں۔ کیا مدت کے دوران رقم کی ضرورت پڑ سکتی ہے، یا آپ اسے آخر تک چھوڑ سکتے ہیں؟', tl: 'Sige po. Alamin natin ang bagay sa inyo. Baka kailanganin ninyo ang pera habang tumatakbo ang term, o kaya ninyong iwan hanggang matapos?' },
@@ -347,7 +350,7 @@ var RASHID = (function () {
     apply: ['اقدم عليها', 'ابي اقدم علي', 'ابي اقدم', 'ابيها', 'ابي اطلع البطاق', 'مهتم', 'اتصلوا علي', 'يتواصلون معي', 'ابي اطلبها', 'want to apply', 'i want it', 'interested', 'call me', 'callback', 'call back', 'sign me up', 'आवेदन', 'درخواست دینا', 'mag apply', 'mag-apply', 'gusto ko nito'],
     decline: ['مو مهتم', 'ما ابيها', 'مابيها', 'مو مناسب', 'ما تناسبني', 'not interested', 'no thanks', "don't want", 'don t want', 'ayaw ko', 'रुचि नहीं', 'دلچسپی نہیں'],
     calc: ['تمويل', 'قسط', 'اقساط', 'مرابحه', 'حاسبه', 'احسب', 'قرض', 'financing', 'finance', 'installment', 'instalment', 'murabaha', 'loan', 'calculator', 'monthly payment', 'hulog', 'pautang', 'किस्त', 'फाइनेंस', 'लोन', 'قسط', 'فنانس', 'قرض'],
-    dep: ['وديعه', 'ودايع', 'اودع', 'استثمر', 'deposit', 'invest', 'जमा', 'ڈپازٹ'],
+    dep: ['وديعه', 'ودايع', 'وديعا', 'وديعت', 'اودع', 'ايداع', 'استثمر', 'deposit', 'depot', 'diposit', 'depost', 'dipozit', 'डिपॉजिट', 'डिपॉज़िट', 'डिपाजिट', 'ڈیپازٹ', 'ڈپازیٹ', 'invest', 'जमा', 'ڈپازٹ'],
     alldep: ['كل الودايع', 'جميع الودايع', 'all deposits', 'सभी जमा', 'تمام ڈپازٹ', 'lahat ng deposit'], accNo: ['اتركه', 'ما احتاج', 'ما راح احتاج', 'مو محتاج', 'leave it', 'won t need', "won't need", "don't need", 'don t need', 'छोड़', 'چھوڑ', 'iwan'], accYes: ['احتاج', 'need', 'withdraw', 'اسحب', 'ज़रूरत', 'ضرورت', 'kailangan'],
     fee: ['رسوم', 'رسم', 'عموله', 'عمولات', 'جم سعر', 'كم سعر', 'تكلفه', 'fee', 'fees', 'commission', 'charge', 'cost', 'how much is', 'magkano', 'bayad sa', 'शुल्क', 'फीस', 'فیس', 'چارجز'],
     rate: ['ارباح', 'الربح', 'ربحي', 'اربح', 'عايد', 'العوايد', 'الفايده', 'profit', 'return rate', 'returns', 'my return', 'expected return', 'earn', 'लाभ', 'मुनाफ', 'منافع', 'tubo', 'kita ko', 'kikitain'],
@@ -385,6 +388,7 @@ var RASHID = (function () {
   var NOREPLAY = ['fraud', 'human', 'lead_contact', 'lead_refused', 'complaint_details', 'dissatisfaction', 'injection', 'lang_ok'];
   function understand(text, state, ctx) {
     var want = langAsk(norm(text)), u, prev = clone(state), last = prev.last; delete prev.last;
+    if (want === 'no') { u = understand1('hello', prev, ctx); u.lang = u.state.lang = detect(text, prev.lang); u.dir = RTL[u.lang] ? 'rtl' : 'ltr'; u.specialist = 'general'; u.intent = 'lang_no'; u.labels = classify(text); if (last) u.state.last = last; return u; }
     if (want) { // give the last answer again in the new language; requests that were recorded are never repeated
       if (last) { u = understand1(last.t, last.s, ctx); u.replay = true; } else { u = understand1('hello', prev, ctx); u.specialist = 'general'; u.intent = 'lang_ok'; }
       u.lang = u.state.lang = want; u.dir = RTL[want] ? 'rtl' : 'ltr'; u.labels = classify(text); if (last) u.state.last = last; return u;
@@ -682,7 +686,7 @@ var RASHID = (function () {
     if (u.audience === 'employee' && st.product && /الاجراء المرتبط|related procedure/.test(u.t)) { var pr = byId(kb.products, st.product); q = pr && pr.category === 'finance' ? ['تمويل', 'financing'] : ['بديله', 'replacement']; }
     var best = null, bs = 0;
     docs.forEach(function (d) { var k = ' ' + norm(d.kw + ' ' + d.title.ar + ' ' + d.title.en).split(' ').map(function (w) { return w.replace(/^(ال|لل|وال|بال)/, ''); }).join(' ') + ' ', s = 0; q.forEach(function (w) { if (k.indexOf(' ' + w + ' ') >= 0) s += 2; else if (w.length > 4 && k.indexOf(w) >= 0) s += 1; }); if (s > bs) { bs = s; best = d; } });
-    if (!best || bs < 2) return out(u, tr('not_found', L), { topic: u.intent === 'search' ? 'other' : 'procedure', events: [{ type: 'knowledge_gap', data: { query: u.t.slice(0, 80) } }], suggestions: sug(['human', u.audience === 'employee' ? 'e2' : 'cards'], L) });
+    if (!best || bs < 2) return out(u, tr('not_found', L), { topic: u.intent === 'search' ? 'other' : 'procedure', events: [{ type: 'knowledge_gap', data: { query: u.t.slice(0, 80) } }], suggestions: sug(u.audience === 'employee' ? ['human', 'e2'] : ['human', 'cards', 'deposits'], L) });
     var A = L === 'ar' ? 'ar' : 'en', r = [(best.demo === false ? '' : tr('synthetic', L) + '\n') + best.title[A]];
     if (best.prereq[A].length) r.push((A === 'ar' ? 'قبل ما تبدأ: ' : 'Before you start: ') + best.prereq[A].join(A === 'ar' ? '، ' : '; '));
     best.steps[A].forEach(function (s, i) { r.push((i + 1) + '. ' + s); });
@@ -707,6 +711,7 @@ var RASHID = (function () {
       case 'complaint': st.await = 'complaint'; return out(u, tr('cmp_ask', L), { topic: 'complaint', events: [{ type: 'complaint_started' }] });
       case 'complaint_details': st.await = null; return out(u, tr('cmp_done', L, { r: '{ref}' }), { topic: 'complaint', events: [{ type: 'complaint_recorded', product_id: p ? p.id : null }], action: { kind: 'complaint', product_id: p ? p.id : null, summary: u.text.slice(0, 600) }, suggestions: sug(['human'], L) });
       case 'dissatisfaction': return out(u, tr('sorry', L), { topic: 'complaint', events: [{ type: 'dissatisfaction_detected' }], action: { kind: 'recovery', silent: true, summary: u.text.slice(0, 300) }, suggestions: sug(['complain', 'human'], L) });
+      case 'lang_no': return out(u, tr('lang_no', L), { topic: 'other', suggestions: ['العربية', 'English', 'हिंदी', 'اردو', 'Filipino'] });
       case 'lang_ok': return out(u, tr('lang_ok', L), { topic: 'other', suggestions: u.audience === 'employee' ? sug(['e1', 'e2', 'e3'], L) : sug(['cards', 'deposits', 'finance', 'transfer'], L) });
       case 'amount_ask': return out(u, tr('ask_amount_for', L, { a: kd(u.n.amount, L) }), { topic: 'product', suggestions: sug(['putdep', 'finance'], L) });
       case 'thanks': return out(u, tr('thanks', L), { topic: 'other', suggestions: sug(['fees', 'finance'], L) });
