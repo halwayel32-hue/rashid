@@ -1,0 +1,169 @@
+{
+  "id": "RashidWf12000000",
+  "name": "Rashid 12_complaint_and_service_recovery",
+  "active": false,
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -46,
+        -204
+      ],
+      "parameters": {
+        "content": "## Complaints and service recovery\nA recovery alert is an internal review. A complaint gets a reference, but it is not a formal registration.",
+        "width": 700,
+        "height": 130
+      }
+    },
+    {
+      "id": "n2",
+      "name": "Request",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "n3",
+      "name": "Prepare case",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        230,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const { ctx, u, a } = $json, x = a.action;\nreturn [{ json: { kind: x.kind, conversationId: ctx.conversationId, product_id: x.product_id || null, summary: x.summary, idemKey: ctx.conversationId + '|' + x.kind + '|' + ctx.messageId, consent: x.consent === true, phone: x.phone || '', detail: x.kind === 'lead' ? { phone: x.phone, contact_note: x.contact_note, language: a.lang, needs: x.needs, calculation: x.calc ? { amount: x.calc.amount, months: x.calc.months, rule: x.calc.rule_id } : null, requested: 'Call back' } : { language: a.lang } } }];"
+      }
+    },
+    {
+      "id": "n4",
+      "name": "Create case: request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        356.5,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map(i => { const $json = i.json; return { json: { fn: 'create_task', p: $json } }; });"
+      }
+    },
+    {
+      "id": "n5",
+      "name": "Create case",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        460,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "RashidWf18000000",
+          "mode": "list",
+          "cachedResultName": "18_sheets_store"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "n6",
+      "name": "Add reference",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        690,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const p = $('Request').first().json, r = $json.r; if (!r.ok) throw new Error('Case was not created: ' + r.error); return [{ json: { ...p, ref: r.ref } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Create case: request": {
+      "main": [
+        [
+          {
+            "node": "Create case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request": {
+      "main": [
+        [
+          {
+            "node": "Prepare case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare case": {
+      "main": [
+        [
+          {
+            "node": "Create case: request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create case": {
+      "main": [
+        [
+          {
+            "node": "Add reference",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kuwait",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false,
+    "executionTimeout": 120,
+    "errorWorkflow": "RashidWf09000000"
+  },
+  "pinData": {},
+  "tags": []
+}

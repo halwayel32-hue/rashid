@@ -1,0 +1,292 @@
+{
+  "id": "RashidWf14000000",
+  "name": "Rashid 14_delivery_and_sla_monitoring",
+  "active": false,
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -46,
+        -221
+      ],
+      "parameters": {
+        "content": "## Delivery and deadlines\nMarks overdue cases. Sends a case only if an administrator set an https address for its queue. It counts as delivered only when the other system returns a **receiptId**.",
+        "width": 760,
+        "height": 150
+      }
+    },
+    {
+      "id": "n2",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n3",
+      "name": "Overdue and ready to send: request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        126.50000000000001,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map(i => { const $json = i.json; return { json: { fn: 'delivery_due', p: {} } }; });"
+      }
+    },
+    {
+      "id": "n4",
+      "name": "Overdue and ready to send",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        230,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "RashidWf18000000",
+          "mode": "list",
+          "cachedResultName": "18_sheets_store"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "n5",
+      "name": "One per case",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return ($json.r.items || []).map(i => ({ json: i }));"
+      }
+    },
+    {
+      "id": "n6",
+      "name": "Send to department system",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        690,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.payload.idempotencyKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n7",
+      "name": "Read receipt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = $('One per case').all(); return $input.all().map((i, n) => { const j = i.json, b = j.body || {}, ok = j.statusCode >= 200 && j.statusCode < 300; return { json: { id: s[n].json.id, status: j.statusCode || 0, receipt: ok && b.receiptId ? String(b.receiptId) : '', detail: ok ? (b.receiptId ? 'acknowledged' : 'no receiptId returned') : 'not accepted' } }; });"
+      }
+    },
+    {
+      "id": "n8",
+      "name": "Record attempt: request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1046.5,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map(i => { const $json = i.json; return { json: { fn: 'delivery_result', p: $json } }; });"
+      }
+    },
+    {
+      "id": "n9",
+      "name": "Record attempt",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1150,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "RashidWf18000000",
+          "mode": "list",
+          "cachedResultName": "18_sheets_store"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Overdue and ready to send: request": {
+      "main": [
+        [
+          {
+            "node": "Overdue and ready to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record attempt: request": {
+      "main": [
+        [
+          {
+            "node": "Record attempt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Overdue and ready to send: request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Overdue and ready to send": {
+      "main": [
+        [
+          {
+            "node": "One per case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One per case": {
+      "main": [
+        [
+          {
+            "node": "Send to department system",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to department system": {
+      "main": [
+        [
+          {
+            "node": "Read receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read receipt": {
+      "main": [
+        [
+          {
+            "node": "Record attempt: request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kuwait",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false,
+    "executionTimeout": 120,
+    "errorWorkflow": "RashidWf09000000"
+  },
+  "pinData": {},
+  "tags": []
+}

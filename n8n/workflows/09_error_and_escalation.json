@@ -1,0 +1,258 @@
+{
+  "id": "RashidWf09000000",
+  "name": "Rashid 09_error_and_escalation",
+  "active": false,
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Any workflow failed",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "n2",
+      "name": "Safe summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        230,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const j = $json; return [{ json: { workflow: (j.workflow || {}).name || 'unknown', node: ((j.execution || {}).lastNodeExecuted) || null, message: String(((j.execution || {}).error || {}).message || '').replace(/\\d{6,}/g, '[number]').slice(0, 200) } }];"
+      }
+    },
+    {
+      "id": "n3",
+      "name": "Record failure: request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        356.5,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map(i => { const $json = i.json; return { json: { fn: 'workflow_error', p: $json } }; });"
+      }
+    },
+    {
+      "id": "n4",
+      "name": "Record failure",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        460,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "RashidWf18000000",
+          "mode": "list",
+          "cachedResultName": "18_sheets_store"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "n5",
+      "name": "Request",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        255
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "n6",
+      "name": "Prepare case",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        230,
+        255
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const { ctx, u, a } = $json, x = a.action;\nreturn [{ json: { kind: x.kind, conversationId: ctx.conversationId, product_id: x.product_id || null, summary: x.summary, idemKey: ctx.conversationId + '|' + x.kind + '|' + ctx.messageId, consent: x.consent === true, phone: x.phone || '', detail: x.kind === 'lead' ? { phone: x.phone, contact_note: x.contact_note, language: a.lang, needs: x.needs, calculation: x.calc ? { amount: x.calc.amount, months: x.calc.months, rule: x.calc.rule_id } : null, requested: 'Call back' } : { language: a.lang } } }];"
+      }
+    },
+    {
+      "id": "n7",
+      "name": "Create case: request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        356.5,
+        255
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map(i => { const $json = i.json; return { json: { fn: 'create_task', p: $json } }; });"
+      }
+    },
+    {
+      "id": "n8",
+      "name": "Create case",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        460,
+        255
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "RashidWf18000000",
+          "mode": "list",
+          "cachedResultName": "18_sheets_store"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "n9",
+      "name": "Add reference",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        690,
+        255
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const p = $('Request').first().json, r = $json.r; if (!r.ok) throw new Error('Case was not created: ' + r.error); return [{ json: { ...p, ref: r.ref } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Record failure: request": {
+      "main": [
+        [
+          {
+            "node": "Record failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any workflow failed": {
+      "main": [
+        [
+          {
+            "node": "Safe summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe summary": {
+      "main": [
+        [
+          {
+            "node": "Record failure: request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create case: request": {
+      "main": [
+        [
+          {
+            "node": "Create case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request": {
+      "main": [
+        [
+          {
+            "node": "Prepare case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare case": {
+      "main": [
+        [
+          {
+            "node": "Create case: request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create case": {
+      "main": [
+        [
+          {
+            "node": "Add reference",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kuwait",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false,
+    "executionTimeout": 120
+  },
+  "pinData": {},
+  "tags": []
+}
