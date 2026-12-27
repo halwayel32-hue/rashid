@@ -2,7 +2,7 @@
 
 A products, fees, policies and procedures assistant: customer chat, employee chat, admin portal, calculators, case routing and voice. The web app is one HTML file. n8n runs the conversation and one Google Sheet stores everything.
 
-> Demonstration project. It is not an official KIB service. Policies, the Murabaha and deposit rates, users and past conversations are fictional. Product facts come from public press coverage, with a date and link on each one.
+> Demonstration project. It is not an official KIB service. Policies, the Murabaha rate, users and past conversations are fictional. Product facts, fees and deposit profit rates were read from KIB's public website on 27 December 2026; the profit rates are the ones declared for Q1 2026 and may have changed.
 
 ## See it now
 
