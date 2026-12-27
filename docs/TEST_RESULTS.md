@@ -2,7 +2,7 @@
 
 | Test | Result |
 |---|---|
-| Engine (`node tests/engine.test.js`) | 68 of 68 |
+| Engine (`node tests/engine.test.js`) | 73 of 73 |
 | Workflow files in a simulator with a simulated Google Sheet (`node tests/sheets.test.js`) | 49 of 49 |
 
 ## Not tested
