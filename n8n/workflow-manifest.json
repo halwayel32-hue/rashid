@@ -1,0 +1,278 @@
+{
+  "storage": "Google Sheets",
+  "importOrder": [
+    {
+      "file": "18_sheets_store.json",
+      "id": "RashidWf18000000",
+      "calls": [],
+      "webhooks": [],
+      "schedules": [],
+      "credentials": [
+        "Rashid Google Sheets"
+      ],
+      "purpose": "Reads and writes the Google Sheet; sign-in, roles and case rules",
+      "input": "fn, p",
+      "output": "r"
+    },
+    {
+      "file": "09_error_and_escalation.json",
+      "id": "RashidWf09000000",
+      "calls": [
+        "18_sheets_store"
+      ],
+      "webhooks": [],
+      "schedules": [],
+      "credentials": [],
+      "purpose": "Records workflow failures; urgent security and human help cases",
+      "input": "ctx, u, a",
+      "output": "ctx, u, a, ref"
+    },
+    {
+      "file": "16_ai_gateway.json",
+      "id": "RashidWf16000000",
+      "calls": [],
+      "webhooks": [],
+      "schedules": [],
+      "credentials": [],
+      "purpose": "Optional OpenAI or Anthropic wording",
+      "input": "ai",
+      "output": "text"
+    },
+    {
+      "file": "07_conversation_analytics.json",
+      "id": "RashidWf07000000",
+      "calls": [
+        "18_sheets_store"
+      ],
+      "webhooks": [],
+      "schedules": [
+        "Every 6 hours"
+      ],
+      "credentials": [],
+      "purpose": "Labels abuse, dissatisfaction, complaints and neutral criticism",
+      "input": "none",
+      "output": "labelled"
+    },
+    {
+      "file": "05_public_knowledge_sync.json",
+      "id": "RashidWf05000000",
+      "calls": [
+        "18_sheets_store"
+      ],
+      "webhooks": [],
+      "schedules": [
+        "Every day"
+      ],
+      "credentials": [],
+      "purpose": "Checks KIB pages for changes",
+      "input": "none",
+      "output": "checked, changed, failed"
+    },
+    {
+      "file": "02_product_specialist.json",
+      "id": "RashidWf02000000",
+      "calls": [],
+      "webhooks": [],
+      "schedules": [],
+      "credentials": [],
+      "purpose": "Needs discovery, recommendation, comparison and employee coaching",
+      "input": "ctx, u",
+      "output": "ctx, u, a"
+    },
+    {
+      "file": "03_policy_procedure_specialist.json",
+      "id": "RashidWf03000000",
+      "calls": [],
+      "webhooks": [],
+      "schedules": [],
+      "credentials": [],
+      "purpose": "Authorized policy and procedure answers",
+      "input": "ctx, u",
+      "output": "ctx, u, a"
+    },
+    {
+      "file": "04_fee_lookup_and_calculation.json",
+      "id": "RashidWf04000000",
+      "calls": [],
+      "webhooks": [],
+      "schedules": [],
+      "credentials": [],
+      "purpose": "Tariff lookup and exact fee calculation",
+      "input": "ctx, u",
+      "output": "ctx, u, a"
+    },
+    {
+      "file": "10_calculator_orchestration.json",
+      "id": "RashidWf10000000",
+      "calls": [
+        "18_sheets_store"
+      ],
+      "webhooks": [
+        "POST /webhook/rashid/calculator"
+      ],
+      "schedules": [],
+      "credentials": [],
+      "purpose": "Calculator in chat and slider requests",
+      "input": "sessionToken, ruleId, input",
+      "output": "result"
+    },
+    {
+      "file": "11_sales_lead_routing.json",
+      "id": "RashidWf11000000",
+      "calls": [
+        "18_sheets_store"
+      ],
+      "webhooks": [],
+      "schedules": [],
+      "credentials": [],
+      "purpose": "Creates one lead after consent",
+      "input": "ctx, u, a",
+      "output": "ctx, u, a, ref"
+    },
+    {
+      "file": "12_complaint_and_service_recovery.json",
+      "id": "RashidWf12000000",
+      "calls": [
+        "18_sheets_store"
+      ],
+      "webhooks": [],
+      "schedules": [],
+      "credentials": [],
+      "purpose": "Records complaints and recovery alerts",
+      "input": "ctx, u, a",
+      "output": "ctx, u, a, ref"
+    },
+    {
+      "file": "01_conversation_entry.json",
+      "id": "RashidWf01000000",
+      "calls": [
+        "18_sheets_store",
+        "16_ai_gateway",
+        "02_product_specialist",
+        "03_policy_procedure_specialist",
+        "04_fee_lookup_and_calculation",
+        "10_calculator_orchestration",
+        "11_sales_lead_routing",
+        "12_complaint_and_service_recovery",
+        "09_error_and_escalation"
+      ],
+      "webhooks": [
+        "POST /webhook/rashid/chat",
+        "POST /webhook/rashid/session",
+        "POST /webhook/rashid/extra"
+      ],
+      "schedules": [],
+      "credentials": [],
+      "purpose": "Chat orchestrator, sessions, history and feedback",
+      "input": "sessionToken, staffToken?, messageId, message",
+      "output": "Chat response (docs/API.md)"
+    },
+    {
+      "file": "15_voice_workflow_bridge.json",
+      "id": "RashidWf15000000",
+      "calls": [
+        "01_conversation_entry"
+      ],
+      "webhooks": [
+        "POST /webhook/rashid/voice"
+      ],
+      "schedules": [],
+      "credentials": [],
+      "purpose": "Voice turns through the same conversation",
+      "input": "sessionToken, messageId, message",
+      "output": "Chat response plus say"
+    },
+    {
+      "file": "06_internal_document_ingestion.json",
+      "id": "RashidWf06000000",
+      "calls": [
+        "18_sheets_store"
+      ],
+      "webhooks": [
+        "POST /webhook/rashid/documents"
+      ],
+      "schedules": [],
+      "credentials": [],
+      "purpose": "Policy and procedure upload; waits for administrator approval",
+      "input": "token, text, official",
+      "output": "version"
+    },
+    {
+      "file": "08_report_aggregation.json",
+      "id": "RashidWf08000000",
+      "calls": [
+        "18_sheets_store"
+      ],
+      "webhooks": [],
+      "schedules": [
+        "Every 6 hours"
+      ],
+      "credentials": [],
+      "purpose": "Daily figures and retention",
+      "input": "none",
+      "output": "none"
+    },
+    {
+      "file": "13_learning_needs_referrals.json",
+      "id": "RashidWf13000000",
+      "calls": [
+        "18_sheets_store"
+      ],
+      "webhooks": [],
+      "schedules": [
+        "Sunday morning"
+      ],
+      "credentials": [],
+      "purpose": "Weekly provisional team learning needs, held for review",
+      "input": "none",
+      "output": "none"
+    },
+    {
+      "file": "14_delivery_and_sla_monitoring.json",
+      "id": "RashidWf14000000",
+      "calls": [
+        "18_sheets_store"
+      ],
+      "webhooks": [],
+      "schedules": [
+        "Every hour"
+      ],
+      "credentials": [],
+      "purpose": "Delivery retries and SLA monitoring",
+      "input": "none",
+      "output": "none"
+    },
+    {
+      "file": "17_staff_and_admin_api.json",
+      "id": "RashidWf17000000",
+      "calls": [
+        "18_sheets_store",
+        "05_public_knowledge_sync"
+      ],
+      "webhooks": [
+        "POST /webhook/rashid/login",
+        "POST /webhook/rashid/admin"
+      ],
+      "schedules": [],
+      "credentials": [],
+      "purpose": "Staff sign-in and all admin pages; the role is checked in the store",
+      "input": "token, action, args",
+      "output": "per action"
+    },
+    {
+      "file": "00_setup_database.json",
+      "id": "RashidWf00000000",
+      "calls": [
+        "18_sheets_store"
+      ],
+      "webhooks": [],
+      "schedules": [],
+      "credentials": [
+        "Rashid Google Sheets"
+      ],
+      "purpose": "Creates the tabs, loads content, accounts and 156 synthetic conversations. Run once by hand; do not publish.",
+      "input": "adminPassword in the Settings node",
+      "output": "Counts of loaded records"
+    }
+  ]
+}
