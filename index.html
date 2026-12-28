@@ -160,6 +160,7 @@ textarea{flex:1;min-width:0;resize:none;border:1px solid #9db6cd;border-radius:8
 #more[open]{display:flex;flex-direction:column;animation:side .22s ease-out}#more::backdrop{background:rgba(8,30,60,.45)}@keyframes side{from{transform:translateX(40px);opacity:0}}[dir=rtl] #more[open]{animation-name:sideR}@keyframes sideR{from{transform:translateX(-40px);opacity:0}}@media(prefers-reduced-motion:reduce){#more[open]{animation:none}}
 .mh{display:flex;align-items:center;gap:12px;padding:14px 20px;background:var(--navy);color:#fff}.mh h2{flex:1;min-width:0;margin:0;font-size:20px;line-height:1.3;text-align:start;overflow-wrap:anywhere}.mh button{flex:none;width:44px;height:44px;border:0;border-radius:8px;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center}.mh button:focus-visible{outline-color:#fff}
 .mb{flex:1;overflow-y:auto;padding:18px 20px calc(24px + env(safe-area-inset-bottom));overflow-wrap:break-word}.mb p{margin:0 0 10px}.mb h3{font-size:17px;margin:20px 0 6px;color:var(--navy)}.mb ul{margin:0;padding-inline-start:20px}.mb li{margin-bottom:5px}.mb table{width:100%}.mb a{color:var(--blue)}
+@media(max-width:700px){.mb th,.mb td{padding:6px 4px;font-size:13.5px;text-align:center}}
 .sk{height:64px;border-radius:8px;background:var(--mist);margin-bottom:12px}
 </style>
 </head>
