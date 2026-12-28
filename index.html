@@ -386,7 +386,7 @@ function forEar(x){
   return out;
 }
 const earLang = x => /[\u0600-\u06ff]/.test(x) ? (L === 'ur' ? 'ur' : 'ar') : /[\u0980-\u09ff]/.test(x) ? 'bn' : /[\u0900-\u097f]/.test(x) ? (L === 'ne' ? 'ne' : 'hi') : ['ar', 'ur', 'bn', 'hi', 'ne'].includes(L) ? 'en' : L;
-function pickVoice(l){ const all = speechSynthesis.getVoices(), tag = v => v.lang.replace('_', '-').toLowerCase(), male = /hamed|fahed|shakir|male|guy|david|henri|madhur|bashkar|pradeep|asad|angelo|maarten|sagar|alvaro|maged/i;
+function pickVoice(l){ const all = speechSynthesis.getVoices(), tag = v => v.lang.replace('_', '-').toLowerCase(), male = /hamed|fahed|shakir|male|guy|david|henri|madhur|bashkar|pradeep|asad|angelo|maarten|sagar|lvaro|jorge|alonso|maged|فهد|حامد|حمدان|شاكر|মধুর|প্রদ|ভাস্কর|मधुर|सागर|سلمان|اسد/i;
   const pre = VOICE[l].map(x => x.split('-')[0]), c = all.filter(v => pre.includes(tag(v).split('-')[0])); if (!c.length) return all.length ? null : undefined; // null: surely none, undefined: not known yet
   const score = v => { const i = VOICE[l].findIndex(x => x.toLowerCase() === tag(v)); return (i < 0 ? 9 : i) * 2 - (male.test(v.name) && !/female/i.test(v.name) ? 3 : 0) - (/natural|online|google/i.test(v.name) ? 2 : 0); }; return c.sort((a, z) => score(a) - score(z))[0]; }
 function endVoice(){ const v = voice; if (!v) return; voice = null; v.turn++; clearTimeout(v.timer); try { v.rec?.abort(); } catch {} if (TTS) speechSynthesis.cancel(); $('vbar').hidden = true; $('mic').setAttribute('aria-pressed', 'false'); $('mic').disabled = false; }
