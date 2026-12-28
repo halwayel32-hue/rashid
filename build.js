@@ -1,4 +1,4 @@
-// Builds n8n/workflows/*.json and console.html (employees, admin, showcase) from src/. index.html is the RASHED customer chat and is edited directly. Run: node build.js
+// Builds n8n/workflows/*.json and index.html from src/. Run: node build.js
 const fs = require('fs'), path = require('path'), R = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const ENGINE = R('src/engine.js').replace(/if \(typeof module[^\n]*\n?/, ''), DATA = JSON.stringify(JSON.parse(R('src/data.json'))), STORE_SRC = R('src/store.js').replace(/if \(typeof module[^\n]*\n?/, '');
 const GOOGLE = { googleApi: { id: 'RashidGoogle0000', name: 'Rashid Google Sheets' } }, SHEET = 'RASHID_SPREADSHEET_ID'; // the installer fills in both
@@ -78,7 +78,7 @@ link('New turn?', 'Return saved or error', 1); link('Ask AI what was meant?', 'C
 link('Case needed?', 'Sales lead', 0); link('Case needed?', 'Complaint or recovery', 1); link('Case needed?', 'Complaint or recovery', 2); link('Case needed?', 'Urgent or human help', 3); link('Case needed?', 'Urgent or human help', 4); link('Case needed?', 'Finish reply', 5);
 ['Sales lead', 'Complaint or recovery', 'Urgent or human help'].forEach(n => link(n, 'Finish reply'));
 chain('Finish reply', 'Improve wording with AI?', 'AI: improve wording', 'Check AI wording', 'Prepare save', 'Save turn', 'Reply'); link('Improve wording with AI?', 'Prepare save', 1);
-hook('Start session', 'rashid/session', 0, 3.4); code('Read session request', 1, 3.4, `const b = $json.body || {}; return [{ json: { staffToken: String(b.staffToken || ''), locale: b.locale === 'en' ? 'en' : 'ar' } }];`, false);
+hook('Start session', 'rashid/session', 0, 3.4); code('Read session request', 1, 3.4, `const b = $json.body || {}; return [{ json: { staffToken: String(b.staffToken || ''), locale: String(b.locale || 'ar').slice(0, 2) } }];`, false);
 db('Create session', 2, 3.4, 'start_session', '$json'); code('Welcome', 3, 3.4, `const r = $json.r; return [{ json: r.ok ? { ...r, welcome: RASHID.welcome(r.audience, r.locale) } : r }];`); chain('Start session', 'Read session request', 'Create session', 'Welcome');
 hook('History, feedback, status', 'rashid/extra', 0, 4.5); code('Read extra request', 1, 4.5, `const b = $json.body || {}, ok = ['history', 'feedback', 'task_status', 'event'];\nreturn [{ json: { action: ok.includes(b.action) ? b.action : 'none', sessionToken: String(b.sessionToken || ''), staffToken: String(b.staffToken || ''), messageId: String(b.messageId || ''), rating: String(b.rating || ''), type: String(b.type || ''), productId: String(b.productId || '') } }];`, false);
 db('Run extra request', 2, 4.5, 'chat_extra', '$json'); code('Extra reply', 3, 4.5, 'return [{ json: $json.r }];', false); chain('History, feedback, status', 'Read extra request', 'Run extra request', 'Extra reply');
@@ -181,6 +181,6 @@ manifest.sort((a, b) => order.indexOf(a.file.slice(0, 2)) - order.indexOf(b.file
 fs.writeFileSync(path.join(__dirname, 'n8n/workflow-manifest.json'), JSON.stringify({ storage: 'Google Sheets', importOrder: manifest }, null, 2));
 if (fs.existsSync(path.join(__dirname, 'src/app.html'))) {
   const esc = s => s.replace(/<\/script/gi, '<\\/script');
-  fs.writeFileSync(path.join(__dirname, 'console.html'), R('src/app.html').replace("API_BASE: ''", "API_BASE: 'https://kib-n8n.coded.kw/webhook/rashid'").replace('/*__ENGINE__*/', () => esc(ENGINE)).replace('/*__DATA__*/null', () => esc(DATA)));
+  fs.writeFileSync(path.join(__dirname, 'index.html'), R('src/app.html').replace('/*__ENGINE__*/', () => esc(ENGINE)).replace('/*__DATA__*/null', () => esc(DATA)));
 }
 console.log(manifest.length + ' workflows built');
