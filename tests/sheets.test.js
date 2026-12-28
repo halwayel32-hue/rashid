@@ -91,9 +91,12 @@ const PW = 'Tst' + crypto.randomBytes(4).toString('hex'), login = u => post('log
   });
   await T('In English works through the server, and never opens a second case', async () => {
     let x = await start(); await say(x, 'شوف كل الودائع'); let r = await say(x, 'In English'); eq(r.detectedLanguage, 'en'); eq(r.direction, 'ltr'); ok(r.reply.includes('4 Sharia-compliant'), r.reply); r = await say(x, 'Flexible deposit'); eq(r.detectedLanguage, 'en');
-    x = await start(); await say(x, 'आपके पास कौन से कार्ड हैं?'); r = await say(x, 'Dépôt'); eq(r.intent, 'dep_guide'); eq(r.detectedLanguage, 'en');
+    x = await start(); await say(x, 'आपके पास कौन से कार्ड हैं?'); r = await say(x, 'Dépôt'); eq(r.intent, 'dep_guide'); eq(r.detectedLanguage, 'fr');
     x = await start(); r = await say(x, 'شنو الغدا اليوم'); eq(r.intent, 'chat'); ok(r.reply.includes('مجبوس'), r.reply); const r2 = await say(x, 'شنو الغدا اليوم'); ok(r2.reply !== r.reply);
     x = await start(); await say(x, 'أبي أكلم موظف'); r = await say(x, 'In English'); eq(r.handoff, null); eq(r.detectedLanguage, 'en');
+  });
+  await T('ten languages, comparison and special rates work through the server', async () => { const E = require('../src/engine.js'), x = await post('session', { locale: 'fr' }); eq(x.welcome.lang, 'fr');
+    for (const l of ['ar', 'en', 'fr', 'hi', 'bn', 'ur', 'tl', 'nl', 'ne', 'es']) { const r = await say(x, E.S.alldep[l]); eq(r.detectedLanguage, l); eq(r.components[0].type, 'deposits'); eq(r.components[0].rules.length, 4); const q = await say(x, E.S.human[l]); eq(q.handoff, null); ok(q.reply.includes('1866866')); }
   });
   await T('same message twice returns the saved reply', async () => { const id = mid(), a = await say(s, 'What is the annual fee for the multicurrency card?', '', id), n = tab('messages').length, b = await say(s, 'What is the annual fee for the multicurrency card?', '', id); ok(b.duplicate); eq(b.reply, a.reply); eq(tab('messages').length, n); });
   await T('history returns the conversation in order', async () => { const r = await post('extra', { sessionToken: s.sessionToken, action: 'history' }); eq(r.messages.length, 6); eq(r.messages.map(m => m.role).join(), 'user,assistant,user,assistant,user,assistant'); });
