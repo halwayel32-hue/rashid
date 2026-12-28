@@ -6,7 +6,10 @@ A products, fees, policies and procedures assistant: customer chat, employee cha
 
 ## See it now
 
-Open `index.html`. With no address set, it runs a demo inside the browser: no server, no saved data, no real sign-in.
+The site has two pages:
+
+- `index.html`: the RASHED customer chat in 10 languages. Replies come from the n8n workflow **KIB Wakala deposit rates - AI agent** (webhooks `kib-staff-rates` and `kib-calculator-rates`). Chats and complaints are saved for Admin by the workflow **RASHED save chat to Admin**. Edit this file directly.
+- `console.html`: employees, admin and showcase, built from `src/`.
 
 On GitHub Pages: upload this folder to a repository, then **Settings > Pages > Deploy from a branch > main > / (root)**.
 
@@ -20,9 +23,9 @@ You need n8n 2.x or 3.x over https, a Google account, and Node 18 or newer on th
    - In n8n, create a **Google Service Account API** credential named exactly `Rashid Google Sheets`. Paste the service account email and private key. Turn on **Set up for use in HTTP Request node** and enter the scope `https://www.googleapis.com/auth/spreadsheets`.
    - Share the sheet with the service account email as **Editor**. Then delete the downloaded key file.
 3. In n8n, open **Settings > n8n API** and create an API key.
-4. In this folder, run `node install.mjs`. It asks for your n8n address, the key and the sheet link, uploads and publishes the workflows, and writes your n8n address into `index.html`. It saves no key in this folder.
+4. In this folder, run `node install.mjs`. It asks for your n8n address, the key and the sheet link, uploads and publishes the workflows, and writes your n8n address into `console.html`. It saves no key in this folder.
 5. In n8n, open **Rashid 00_setup_database**. Type an admin password of 12 or more characters in **Settings**, click **Execute workflow**, then clear the password and save.
-6. Publish the updated `index.html`, open the site, choose Admin, and sign in as `admin`.
+6. Publish the updated `console.html`, open the site, choose Admin, and sign in as `admin`.
 
 The setup also creates `employee1`, `analyst1`, `editor1` and `auditor1` with the same password. Change or deactivate them on the Users page before anyone else gets access.
 
@@ -38,7 +41,7 @@ Admin > Knowledge and fees. Add a fee with its page and row, or fill in the poli
 
 ## Optional AI wording
 
-Without AI, RASHED uses its own rules in ten languages. To add OpenAI or Claude:
+Without AI, Rashid uses its own rules in five languages. To add OpenAI or Claude:
 
 1. In n8n, create a **Header Auth** credential named `Rashid AI key`. For OpenAI, use the name `Authorization` and the value `Bearer YOUR_KEY`. For Anthropic, use the name `x-api-key` and the value `YOUR_KEY`.
 2. Select it in the **AI provider** node of workflow 16 and publish.
@@ -50,7 +53,7 @@ If the AI changes a number, a reference or a promise, its text is rejected and R
 
 | What you see | Check |
 |---|---|
-| "Couldn't connect" in the chat | `API_BASE` in `index.html`, and that workflow 01 is published |
+| "Couldn't connect" in the chat | `API_BASE` in `console.html` and workflow 01 for employees; the workflow **KIB Wakala deposit rates - AI agent** for customers |
 | Works in n8n but not from the site | The n8n address must be https. To limit which sites may call it, set **Allowed Origins** in each Webhook node to your site address |
 | Installer says 401 | The API key is wrong or expired |
 | A workflow is "NOT published" | Read its message, fix it, run the installer again. Running it again updates the same workflows |
@@ -66,7 +69,8 @@ Make a copy of the Google Sheet (File > Make a copy). Keep the copy private too.
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole web app (built) |
+| `index.html` | RASHED customer chat |
+| `console.html` | Employees, admin and showcase (built) |
 | `n8n/workflows/` | 19 workflows (built). 18_sheets_store is the only one that touches the sheet |
 | `n8n/workflow-manifest.json` | Order, links, addresses and credentials |
 | `install.mjs` | Installer |
