@@ -318,7 +318,7 @@ var STORE = (function () {
     }],
     start_session: ['conversations settings users staff_sessions', function (db, p) {
       if (db.all('conversations').filter(function (c) { return !c.is_seed && ms(c.created_at) > db.now - MIN; }).length >= 30) return bad('rate_limited');
-      var u = null, md = mode(db), lang = p.locale === 'en' ? 'en' : 'ar'; if (p.staffToken) { u = staff(db, p.staffToken); if (!u) return bad('signed_out'); }
+      var u = null, md = mode(db), lang = ['ar','en','fr','hi','bn','ur','tl','nl','ne','es'].indexOf(p.locale) >= 0 ? p.locale : 'ar'; if (p.staffToken) { u = staff(db, p.staffToken); if (!u) return bad('signed_out'); }
       var tok = db.random(64), h = db.random(32), cid = [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-'), aud = u ? 'employee' : 'customer';
       db.ins('conversations', { id: cid, token_hash: sha256(tok), audience: aud, user_id: u && u.id, staff_ref: u && u.username, team: u && u.team, mode: md, is_seed: false, lang: lang, state: {}, topics: [], sentiment: 'neutral', dissatisfaction: false, complaint: false, abuse: false, created_at: db.iso, last_at: db.iso, expires_at: db.at(12 * HOUR) });
       return { ok: true, sessionToken: tok, conversationId: cid, audience: aud, mode: md, locale: lang };
