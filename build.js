@@ -1,4 +1,4 @@
-// Builds n8n/workflows/*.json and index.html from src/. Run: node build.js
+// Builds n8n/workflows/*.json and console.html (employees, admin, showcase) from src/. index.html is the RASHED customer chat and is edited directly. Run: node build.js
 const fs = require('fs'), path = require('path'), R = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const ENGINE = R('src/engine.js').replace(/if \(typeof module[^\n]*\n?/, ''), DATA = JSON.stringify(JSON.parse(R('src/data.json'))), STORE_SRC = R('src/store.js').replace(/if \(typeof module[^\n]*\n?/, '');
 const GOOGLE = { googleApi: { id: 'RashidGoogle0000', name: 'Rashid Google Sheets' } }, SHEET = 'RASHID_SPREADSHEET_ID'; // the installer fills in both
@@ -181,6 +181,6 @@ manifest.sort((a, b) => order.indexOf(a.file.slice(0, 2)) - order.indexOf(b.file
 fs.writeFileSync(path.join(__dirname, 'n8n/workflow-manifest.json'), JSON.stringify({ storage: 'Google Sheets', importOrder: manifest }, null, 2));
 if (fs.existsSync(path.join(__dirname, 'src/app.html'))) {
   const esc = s => s.replace(/<\/script/gi, '<\\/script');
-  fs.writeFileSync(path.join(__dirname, 'index.html'), R('src/app.html').replace('/*__ENGINE__*/', () => esc(ENGINE)).replace('/*__DATA__*/null', () => esc(DATA)));
+  fs.writeFileSync(path.join(__dirname, 'console.html'), R('src/app.html').replace("API_BASE: ''", "API_BASE: 'https://kib-n8n.coded.kw/webhook/rashid'").replace('/*__ENGINE__*/', () => esc(ENGINE)).replace('/*__DATA__*/null', () => esc(DATA)));
 }
 console.log(manifest.length + ' workflows built');

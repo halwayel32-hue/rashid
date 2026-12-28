@@ -1,4 +1,4 @@
-// Uploads all workflows to your n8n, connects them to each other, publishes them, and writes your n8n address into index.html.
+// Uploads all workflows to your n8n, connects them to each other, publishes them, and writes your n8n address into console.html.
 // Run: node install.mjs     (Node 18 or newer. It asks for everything it needs and stores no key.)
 import fs from 'node:fs'; import path from 'node:path'; import readline from 'node:readline/promises'; import { fileURLToPath } from 'node:url';
 const DIR = path.dirname(fileURLToPath(import.meta.url)), rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -30,6 +30,6 @@ for (const m of man) {
   if (/^00/.test(m.file)) { report.push([m.file, 'uploaded, not published']); continue; }
   const a = await api('POST', `/workflows/${map[m.id]}/activate`); report.push([m.file, a.ok ? 'published' : 'NOT published: ' + a.j.message]);
 }
-const f = path.join(DIR, 'index.html'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/API_BASE: '[^']*'/, `API_BASE: '${base}/webhook/rashid'`));
-console.log('\n' + report.map(r => r[0].padEnd(42) + r[1]).join('\n')); console.log(`\nindex.html now points to ${base}\n\nNext: open "Rashid 00_setup_database" in n8n, type an admin password in Settings, and click Execute workflow.\n${base}/workflow/${map[man.find(x => x.file.startsWith('00')).id]}`);
+const f = path.join(DIR, 'console.html'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/API_BASE: '[^']*'/, `API_BASE: '${base}/webhook/rashid'`));
+console.log('\n' + report.map(r => r[0].padEnd(42) + r[1]).join('\n')); console.log(`\nconsole.html now points to ${base}\n\nNext: open "Rashid 00_setup_database" in n8n, type an admin password in Settings, and click Execute workflow.\n${base}/workflow/${map[man.find(x => x.file.startsWith('00')).id]}`);
 rl.close();
