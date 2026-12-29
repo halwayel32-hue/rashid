@@ -425,18 +425,19 @@ const icoBtn = (b, icon, label) => { b.innerHTML = icon; b.title = label; b.setA
 const fsIcon = (b, on) => icoBtn(b, on ? I_MIN : I_MAX, t(on ? 'min' : 'max'));
 const COLORS = ['#00599a', '#c2571a', '#0b7a5b', '#8a4fb0'];
 async function openCalc(c, s){
-  let d = null; try { const r = await fetch(RATES_URL, { signal: AbortSignal.timeout(20000) }); if (r.ok) d = await r.json(); } catch {}
+  let d = null; try { const r = await fetch(RATES_URL + (EMP ? '?view=staff' : ''), { signal: AbortSignal.timeout(20000) }); if (r.ok) d = await r.json(); } catch {}
   if (!d?.mudaraba?.length || !d.products) { add(c, 'err', t('fail')); return; }
-  s.d = d; s.currency ??= 'KWD'; s.company = false; s.segment ??= 'Normal';
-  if (s.kind === 'dep') { if (!DEP.includes(s.product)) s.product = 'TERM'; s.amount ??= 10000; }
+  s.d = d; s.currency ??= 'KWD'; s.company = EMP && !!s.company; s.segment ??= 'Normal';
+  if (s.kind === 'dep') { if (s.company || !DEP.includes(s.product)) s.product = DEP[0]; s.amount ??= s.company ? 100000 : s.currency === 'KWD' ? 10000 : 15000; }
   else { if (!FIN.includes(s.product)) s.product = FIN[0]; const p = d.products[s.product]; if (!p) return; s.asked = s.months; s.amount ??= Math.min(3000, p.max); s.salary ??= 1300; if (!(s.months >= 3 && s.months <= p.months)) s.months = 60; }
   c.calc?.box.remove(); c.calc = { s, box: el('section', 'calc') }; c.log.append(c.calc.box); drawCalc(c); paintCalcB();
 }
-const FIN = ['FIN004'], DEP = ['TERM', 'FLEX', 'LONG']; // only products whose rate is published on kib.com.kw
+const FIN = ['FIN004'], DEP = EMP ? ['WAK', 'TERM', 'FLEX', 'LONG'] : ['TERM', 'FLEX', 'LONG']; // customers: only rates published on kib.com.kw. Wakala is for the Employees page only
+const tiersOf = s => (s.d.deposits || []).filter(r => r.currency === s.currency);
 const mudOf = (s, id) => (s.d.mudaraba || []).filter(r => r.id === id && r.currency === s.currency);
-const lowest = (s, id) => Math.max(0, ...mudOf(s, id).map(r => r.min));
-const products = s => s.kind === 'fin' ? FIN.filter(k => s.d.products[k]) : DEP.filter(k => mudOf(s, k).length);
-const monthsOf = (s, id) => s.kind === 'fin' ? [12, 24, 36, 48, 60, 120, 180].filter(m => m <= s.d.products[id].months) : mudOf(s, id).map(r => r.months).sort((a, b) => a - b);
+const lowest = (s, id) => id === 'WAK' ? (s.company && s.currency === 'KWD' ? s.d.company_min_kwd : Math.min(...tiersOf(s).map(r => r.min))) : Math.max(0, ...mudOf(s, id).map(r => r.min));
+const products = s => s.kind === 'fin' ? FIN.filter(k => s.d.products[k]) : s.company ? ['WAK'] : DEP.filter(k => k === 'WAK' ? tiersOf(s).length : mudOf(s, k).length);
+const monthsOf = (s, id) => s.kind === 'fin' ? [12, 24, 36, 48, 60, 120, 180].filter(m => m <= s.d.products[id].months) : id === 'WAK' ? [...new Set(tiersOf(s).flatMap(r => Object.keys(r.rates).map(Number)))].sort((a, b) => a - b) : mudOf(s, id).map(r => r.months).sort((a, b) => a - b);
 // One result: rate, profit and principal + profit. Deposits by days; financing on a reducing balance.
 function result(s, id, m){
   if (s.kind === 'fin') {
@@ -445,11 +446,11 @@ function result(s, id, m){
     const i = rate / 1200, inst = i ? s.amount * i / (1 - Math.pow(1 + i, -m)) : s.amount / m; return { rate, inst, pp: inst * m, profit: inst * m - s.amount };
   }
   if (!s.amount || s.amount < lowest(s, id)) return null;
-  const rate = mudOf(s, id).find(r => r.months === m)?.rate;
+  const rate = id === 'WAK' ? tiersOf(s).find(r => (r.above ? s.amount > r.min : s.amount >= r.min) && (r.above || r.max === null || s.amount <= r.max))?.rates[m] : mudOf(s, id).find(r => r.months === m)?.rate;
   const days = s.d.days[m]; if (!rate || !days) return null;
   const profit = s.amount * rate / 100 * days / (s.d.base[s.currency] ?? s.d.base.other); return { rate, days, profit, pp: s.amount + profit };
 }
-const nameOf = (s, id) => t(id);
+const nameOf = (s, id) => t(id === 'WAK' && s.company ? 'ISL' : id);
 function drawCalc(c){
   const { s, box } = c.calc, dep = s.kind === 'dep', full = box.classList.contains('full');
   const ids = products(s); if (!ids.includes(s.product)) s.product = ids[0];
@@ -463,11 +464,12 @@ function drawCalc(c){
     i.inputMode = 'decimal'; i.value = num(n0(s[key])); i.setAttribute('aria-label', label); r.type = 'range'; r.min = min; r.max = max; r.step = step; r.value = s[key]; r.setAttribute('aria-label', label);
     r.oninput = () => { s[key] = +r.value; i.value = num(n0(s[key])); update(); }; i.oninput = () => { s[key] = Number(digits(i.value).replace(/٫/g, '.').replace(/[^\d.]/g, '')) || 0; r.value = s[key]; update(); }; i.onblur = () => i.value = num(n0(s[key]));
     n.append(el('span', '', cur), i); v.append(el('span', 'lab', label), n); w.append(v, r); form.append(w); };
-  if (dep) seg(t('cur'), ['KWD', 'USD', 'GBP', 'EUR'].filter(x => s.d.mudaraba.some(r => r.currency === x)).map(x => [x, x]), 'currency');
+  if (dep && EMP) seg(t('type'), [[false, t('ind')], [true, t('com')]], 'company');
+  if (dep) seg(t('cur'), ['KWD', 'USD', 'GBP', 'EUR'].filter(x => (s.company ? s.d.deposits : [...s.d.mudaraba, ...(s.d.deposits || [])]).some(r => r.currency === x)).map(x => [x, x]), 'currency');
   if (s.all && ids.length > 1) seg(t('prod'), ids.map(k => [k, nameOf(s, k)]), 'product');
     const ms = monthsOf(s, s.product); if (!dep && s.asked >= 3 && s.asked <= s.d.products[s.product].months && !ms.includes(s.asked)) { ms.push(s.asked); ms.sort((a, b) => a - b); }
   if (!ms.includes(s.months)) s.months = ms.includes(12) && dep ? 12 : ms.includes(60) ? 60 : ms.at(-1);
-  if (dep) slide(t('amt'), 'amount', s.currency, 1000, 500000, 1000);
+  if (dep) slide(t('amt'), 'amount', s.currency, 1000, s.company ? 2000000 : 500000, s.company ? 10000 : 1000);
   else { const p = s.d.products[s.product]; slide(t('famt'), 'amount', 'KWD', p.min, p.max, 100); slide(t('sal'), 'salary', 'KWD', 300, 7000, 50); }
   seg(t('per'), ms.map(m => [m, period(m)]), 'months');
   function update(){
@@ -488,7 +490,7 @@ function compare(s, ids, box, cur, flip, full){
   const all = [...new Set([...ids.flatMap(k => monthsOf(s, k)), s.months])].sort((a, b) => a - b);
   cmp.append(el('h4', '', ids.length > 1 ? t(dep ? 'cmpD' : 'cmpF') : nameOf(s, ids[0])), el('p', 'small top', t('cell', { x: '\u2066' + cur + ' ' + n0(s.amount) + '\u2069' })));
   const wrap = el('div', 'tw'), tb = el('table'), hr = el('tr'); wrap.tabIndex = 0; hr.append(el('th', '', t('per')));
-  ids.forEach(k => { const h = el('th'); h.append(el('span', '', nameOf(s, k))); if (dep) h.append(el('small', 'no', t('notg'))); hr.append(h); }); tb.append(hr);
+  ids.forEach(k => { const h = el('th'); h.append(el('span', '', nameOf(s, k))); if (dep && !s.company) h.append(el('small', k === 'WAK' ? 'ok' : 'no', t(k === 'WAK' ? 'agreed' : 'notg'))); hr.append(h); }); tb.append(hr);
   all.forEach(m => { const tr = el('tr', m === s.months ? 'on' : ''); tr.append(el('th', '', period(m)));
     ids.forEach(k => { const r = result(s, k, m), td = el('td'); if (!r) td.textContent = '-'; else { td.append(ltr(money(r.pp, cur)), el('small', '')); td.lastChild.append(ltr(r.rate + '%')); } tr.append(td); }); tb.append(tr); });
   tb.className = ids.length > 2 ? 'many' + (s.amount >= 95000 ? ' long' : '') : ''; wrap.append(tb); cmp.append(wrap);
