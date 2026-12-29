@@ -254,7 +254,7 @@ const period = m => { const y = m % 12 === 0 && m !== 18, n = y ? m / 12 : m; if
 
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const link = (u, x) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${x}</a>`;
-const inline = s => esc(s).replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)|(https:\/\/[^\s<)]+[^\s<).,،])/g, (m, x, u, b) => u ? link(u, x) : link(b, b.replace(/^https:\/\/(www\.)?/, '').split('/')[0])).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+const inline = s => esc(s).replace(/&lt;br\s*\/?&gt;/gi, '<br>').replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)|(https:\/\/[^\s<)]+[^\s<).,،])/g, (m, x, u, b) => u ? link(u, x) : link(b, b.replace(/^https:\/\/(www\.)?/, '').split('/')[0])).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 const dirOf = s => /[\u0600-\u06ff]/.test(s) ? 'rtl' : /[a-z\u0900-\u09ff]/i.test(s) ? 'ltr' : 'auto'; // Arabic or Urdu text runs right to left even when it starts with an English product name
 function render(text){
   const lines = text.split(/\r?\n/), out = []; let i = 0;
@@ -385,8 +385,8 @@ async function ask(text, extra, spoken){
   if (picks.length) { const o = el('div', 'opts'); o.setAttribute('role', 'group'); o.setAttribute('aria-label', t('optQ')); o.append(...picks.map(x => { const b = btn(x, () => { if (c.busy) return; if (voice) { const v = voice; v.turn++; clearTimeout(v.timer); try { v.rec?.abort(); } catch {} if (TTS) speechSynthesis.cancel(); v.send(x); } else ask(x); }); b.dir = 'auto'; return b; })); d.append(o); }
   if (j.reference) { const r = el('p', 'refno'), k = el('span'); k.dataset.t = 'ref'; k.textContent = t('ref'); { const v = ltr(j.reference); v.dataset.n = 'keep'; r.append(k, ': ', v); } d.append(r); }
   if (j.more) { const x = btn('', () => openMore(c, j.more), 'morebtn'), s = el('span', '', t('pInfo')); s.dataset.t = 'pInfo'; x.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M14.5 4v16M6.5 9h4.5M6.5 13h4.5"/></svg>'; x.append(s); x.setAttribute('aria-haspopup', 'dialog'); d.append(x); }
-  tools(c, d, j.output, picks);
-  if (j.calc) await openCalc(c, { ...j.calc, all: !!j.calc.compare || [t('d2'), t('f2')].includes(text), salary: extra?.salary ?? j.calc.salary, segment: extra?.segment ?? j.calc.segment });
+  tools(c, d, j.output.replace(/<br\s*\/?>/gi, ', '), picks);
+  if (j.calc) await openCalc(c, { ...j.calc, all: true, salary: extra?.salary ?? j.calc.salary, segment: extra?.segment ?? j.calc.segment });
   setBusy(c, false); showTop(c, d); if (c === C && !voice) $('q').focus({ preventScroll: true });
 }
 
