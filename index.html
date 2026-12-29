@@ -188,6 +188,11 @@ textarea{flex:1;min-width:0;resize:none;border:1px solid #9db6cd;border-radius:8
 .mb{flex:1;overflow-y:auto;padding:18px 20px calc(24px + env(safe-area-inset-bottom));overflow-wrap:break-word}.mb p{margin:0 0 10px}.mb h3{font-size:17px;margin:20px 0 6px;color:var(--navy)}.mb ul{margin:0;padding-inline-start:20px}.mb li{margin-bottom:5px}.mb table{width:100%}.mb a{color:var(--blue)}
 @media(max-width:700px){.mb th,.mb td{padding:6px 4px;font-size:13.5px;text-align:center}}
 .sk{height:64px;border-radius:8px;background:var(--mist);margin-bottom:12px}
+.starts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.start{display:flex;align-items:center;gap:12px;min-height:60px;text-align:start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;color:var(--navy);font-weight:700;line-height:1.4}.start:hover{background:var(--mist);border-color:var(--blue)}.start .em{flex:none;font-size:24px;line-height:1}
+.calc header{flex-wrap:nowrap}.calc h3{min-width:0}.calc .fs,.calc .x{flex:none;display:grid;place-items:center;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:8px;background:none;color:var(--navy)}.calc .fs:hover,.calc .x:hover{background:#fff}
+#calcB[aria-pressed=true]{background:var(--mist);border-color:var(--navy);color:var(--navy);font-weight:700}
+@media(max-width:700px){.starts{gap:8px}.start{padding:10px 12px;font-size:14px;gap:9px;min-height:56px;font-weight:400}.start .em{font-size:20px}}
+@media(max-width:480px){.starts{grid-template-columns:1fr}.start{min-height:48px}}
 </style>
 </head>
 <body>
@@ -203,7 +208,7 @@ textarea{flex:1;min-width:0;resize:none;border:1px solid #9db6cd;border-radius:8
 <main id="scroll"></main>
 <footer><div class="in">
   <div class="vbar" id="vbar" hidden><div class="me-pic" aria-hidden="true"></div><div class="vt"><b id="vs" role="status"></b><span id="vq" dir="auto"></span></div><button type="button" id="vcut" data-t="vcut" hidden></button><button type="button" class="vx" id="vend" data-t="vend"></button><small data-t="vnote"></small></div>
-  <form class="ask" id="ask"><button type="button" class="mic" id="mic" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></svg><span></span></button><textarea id="q" rows="1" maxlength="1000" dir="auto"></textarea><button class="go" id="go"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg><span data-t="send"></span></button></form>
+  <form class="ask" id="ask"><button type="button" class="mic" id="calcB" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2.500" width="16" height="19" rx="2.500"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16.500h.01M12 16.500h.01M16 16.500h.01"/></svg><span data-t="calcN"></span></button><button type="button" class="mic" id="mic" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></svg><span></span></button><textarea id="q" rows="1" maxlength="1000" dir="auto"></textarea><button class="go" id="go"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg><span data-t="send"></span></button></form>
   <p class="note" data-t="siteNote"></p><p class="note short" data-t="noteS"></p>
 </div></footer>
 <dialog id="more" aria-labelledby="moreName"><div class="mh"><h2 id="moreName"></h2><button type="button" id="moreX"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="mb" id="moreBody" aria-live="polite" tabindex="0"></div></dialog>
@@ -216,7 +221,8 @@ for (const [l, w] of Object.entries({"en":["Voice chat","One moment...","Rashed 
 // ---- Settings ----
 const BASE = 'https://kib-n8n.coded.kw/webhook/'; // n8n server
 const CHAT_URL = BASE + 'kib-staff-rates', RATES_URL = BASE + 'kib-calculator-rates', CUSTOMER_URL = BASE + 'kib-customer-search'; // nodes: "Staff chat page", "Calculator page", "Customer search page"
-const SITE = true; // true on rashed-ai.com: customer view only, links to the other pages, chats saved to Admin
+const SITE = true; // true on rashed-ai.com: links between the pages, customer chats saved to Admin
+const EMP = SITE && new URLSearchParams(location.search).has('employees'); // rashed-ai.com/?employees = employee assistant
 // ------------------
 const LANGS = { en: 'English', ar: 'العربية', fr: 'Français', hi: 'हिन्दी', bn: 'বাংলা', ur: 'اردو', tl: 'Tagalog', nl: 'Nederlands', ne: 'नेपाली', es: 'Español' };
 // Helpful / not helpful under each answer, and the quick-answer buttons
@@ -231,7 +237,9 @@ const THUMB = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" strok
 for (const [l, w] of Object.entries({"en":["More details","Preparing the details...","Try again"],"ar":["تفاصيل أكثر","ثواني من فضلك...","حاول مرة ثانية"],"fr":["Plus de détails","Préparation des détails...","Réessayer"],"hi":["और जानकारी","जानकारी तैयार हो रही है...","फिर कोशिश करें"],"bn":["আরও বিস্তারিত","বিস্তারিত প্রস্তুত হচ্ছে...","আবার চেষ্টা করুন"],"ur":["مزید تفصیلات","تفصیلات تیار ہو رہی ہیں...","دوبارہ کوشش کریں"],"tl":["Higit pang detalye","Inihahanda ang mga detalye...","Subukan muli"],"nl":["Meer details","Details worden voorbereid...","Opnieuw proberen"],"ne":["थप विवरण","विवरण तयार हुँदैछ...","फेरि प्रयास गर्नुहोस्"],"es":["Más detalles","Preparando los detalles...","Intentar de nuevo"]})) ['pInfo', 'pWait', 'pAgain'].forEach((k, i) => { S[l][k] = w[i]; });
 const $ = id => document.getElementById(id);
 const store = { get(k){ try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v){ try { sessionStorage.setItem(k, v); } catch {} } };
-let L = LANGS[store.get('kibLang')] ? store.get('kibLang') : SITE ? 'ar' : 'en', view = SITE || store.get('kibView') === 'customer' ? 'customer' : 'staff', tab = 0;
+for (const [l, w] of Object.entries({"en": ["AI assistant for KIB employees (demo)", "Lines marked \"Simulated\" are for training only and are not approved by the bank."], "ar": ["مساعد ذكي لموظفي KIB (نسخة تجريبية)", "أي معلومة مكتوب عليها \"افتراضي\" للتدريب فقط وغير معتمدة من البنك."], "fr": ["Assistant IA pour les employés de KIB (démo)", "Les lignes « simulées » servent à la formation et ne sont pas approuvées par la banque."], "hi": ["KIB कर्मचारियों का AI सहायक (डेमो)", "\"काल्पनिक\" चिह्नित जानकारी केवल प्रशिक्षण के लिए है, बैंक द्वारा स्वीकृत नहीं।"], "bn": ["KIB কর্মীদের AI সহকারী (ডেমো)", "\"কাল্পনিক\" চিহ্নিত তথ্য শুধু প্রশিক্ষণের জন্য, ব্যাংকের অনুমোদিত নয়।"], "ur": ["KIB ملازمین کا AI معاون (ڈیمو)", "\"فرضی\" معلومات صرف تربیت کے لیے ہیں، بینک سے منظور شدہ نہیں۔"], "tl": ["AI assistant para sa mga empleyado ng KIB (demo)", "Ang mga linyang \"Simulated\" ay para sa training lamang at hindi aprubado ng bangko."], "nl": ["AI-assistent voor KIB-medewerkers (demo)", "Gesimuleerde gegevens zijn alleen voor training en niet goedgekeurd door de bank."], "ne": ["KIB कर्मचारीको AI सहायक (डेमो)", "\"काल्पनिक\" जानकारी तालिमका लागि मात्र हो, बैंकले स्वीकृत गरेको होइन।"], "es": ["Asistente de IA para empleados de KIB (demostración)", "Los datos simulados son solo para formación y no están aprobados por el banco."]})) Object.assign(S[l], { empW2: w[0], empNote: w[1], w1name: ['ar', 'ur'].includes(l) ? 'راشد' : 'Rashed' });
+for (const [l, w] of Object.entries({"en": ["What accounts does KIB offer?", "Where is the nearest KIB branch, and when is it open?", "Help me choose the card that suits me.", "Compare KIB's deposits for me.", "What documents do we need to open an account?", "What are the steps to raise a customer's card limit?", "Help me recommend a card for my customer.", "Explain the difference between our accounts.", "Calculator", "Open the calculator", "Close the calculator"], "ar": ["شنو أنواع الحسابات في KIB؟", "وين أقرب فرع لـ KIB ومتى يفتح؟", "ساعدني أختار البطاقة اللي تناسبني.", "قارن لي بين ودائع KIB.", "شنو المستندات المطلوبة لفتح حساب؟", "شنو خطوات زيادة حد بطاقة العميل؟", "ساعدني أرشح بطاقة تناسب العميل.", "اشرح لي الفرق بين حساباتنا.", "الحاسبة", "افتح الحاسبة", "سكّر الحاسبة"], "fr": ["Quels comptes propose KIB ?", "Où est l'agence KIB la plus proche, et quand ouvre-t-elle ?", "Aidez-moi à choisir la carte qui me convient.", "Comparez les dépôts de KIB pour moi.", "Quels documents faut-il pour ouvrir un compte ?", "Quelles sont les étapes pour augmenter le plafond de carte d'un client ?", "Aidez-moi à recommander une carte à mon client.", "Expliquez-moi la différence entre nos comptes.", "Calculatrice", "Ouvrir la calculatrice", "Fermer la calculatrice"], "hi": ["KIB में कौन-कौन से खाते हैं?", "KIB की सबसे नज़दीकी शाखा कहाँ है और कब खुलती है?", "मेरे लिए सही कार्ड चुनने में मदद करें।", "मेरे लिए KIB की जमा योजनाओं की तुलना करें।", "खाता खोलने के लिए कौन से दस्तावेज़ चाहिए?", "ग्राहक के कार्ड की सीमा बढ़ाने के चरण क्या हैं?", "मेरे ग्राहक के लिए कार्ड सुझाने में मदद करें।", "हमारे खातों के बीच का अंतर समझाएँ।", "कैलकुलेटर", "कैलकुलेटर खोलें", "कैलकुलेटर बंद करें"], "bn": ["KIB-তে কী কী অ্যাকাউন্ট আছে?", "KIB-এর সবচেয়ে কাছের শাখা কোথায় এবং কখন খোলে?", "আমার জন্য উপযুক্ত কার্ড বেছে নিতে সাহায্য করুন।", "আমার জন্য KIB-এর ডিপোজিটগুলোর তুলনা করুন।", "অ্যাকাউন্ট খুলতে কী কী কাগজপত্র লাগে?", "গ্রাহকের কার্ডের সীমা বাড়ানোর ধাপগুলো কী?", "আমার গ্রাহকের জন্য একটি কার্ড সুপারিশ করতে সাহায্য করুন।", "আমাদের অ্যাকাউন্টগুলোর পার্থক্য বুঝিয়ে দিন।", "ক্যালকুলেটর", "ক্যালকুলেটর খুলুন", "ক্যালকুলেটর বন্ধ করুন"], "ur": ["KIB میں کون کون سے اکاؤنٹ ہیں؟", "KIB کی قریب ترین برانچ کہاں ہے اور کب کھلتی ہے؟", "میرے لیے مناسب کارڈ چننے میں مدد کریں۔", "میرے لیے KIB کے ڈپازٹس کا موازنہ کریں۔", "اکاؤنٹ کھولنے کے لیے کون سی دستاویزات چاہئیں؟", "گاہک کے کارڈ کی حد بڑھانے کے مراحل کیا ہیں؟", "میرے گاہک کے لیے کارڈ تجویز کرنے میں مدد کریں۔", "ہمارے اکاؤنٹس کے درمیان فرق سمجھائیں۔", "کیلکولیٹر", "کیلکولیٹر کھولیں", "کیلکولیٹر بند کریں"], "tl": ["Anong mga account ang mayroon sa KIB?", "Saan ang pinakamalapit na branch ng KIB, at kailan ito bukas?", "Tulungan mo akong pumili ng card na bagay sa akin.", "Ikumpara mo ang mga deposito ng KIB para sa akin.", "Anong mga dokumento ang kailangan para magbukas ng account?", "Ano ang mga hakbang para itaas ang card limit ng customer?", "Tulungan mo akong magrekomenda ng card sa customer ko.", "Ipaliwanag mo ang pagkakaiba ng mga account natin.", "Calculator", "Buksan ang calculator", "Isara ang calculator"], "nl": ["Welke rekeningen heeft KIB?", "Waar is het dichtstbijzijnde KIB-filiaal en wanneer is het open?", "Help me de kaart te kiezen die bij mij past.", "Vergelijk de deposito's van KIB voor mij.", "Welke documenten zijn nodig om een rekening te openen?", "Wat zijn de stappen om de kaartlimiet van een klant te verhogen?", "Help me een kaart aan te bevelen voor mijn klant.", "Leg het verschil tussen onze rekeningen uit.", "Rekenhulp", "Rekenhulp openen", "Rekenhulp sluiten"], "ne": ["KIB मा कुन-कुन खाता छन्?", "KIB को नजिकको शाखा कहाँ छ र कहिले खुल्छ?", "मलाई सुहाउने कार्ड छान्न मद्दत गर्नुहोस्।", "मेरो लागि KIB का निक्षेपहरू तुलना गर्नुहोस्।", "खाता खोल्न कुन कागजात चाहिन्छ?", "ग्राहकको कार्डको सीमा बढाउने चरणहरू के हुन्?", "मेरो ग्राहकलाई कार्ड सिफारिस गर्न मद्दत गर्नुहोस्।", "हाम्रा खाताहरूबीचको फरक बुझाउनुहोस्।", "क्याल्कुलेटर", "क्याल्कुलेटर खोल्नुहोस्", "क्याल्कुलेटर बन्द गर्नुहोस्"], "es": ["¿Qué cuentas ofrece KIB?", "¿Dónde está la sucursal de KIB más cercana y cuándo abre?", "Ayúdeme a elegir la tarjeta que me conviene.", "Compare los depósitos de KIB para mí.", "¿Qué documentos se necesitan para abrir una cuenta?", "¿Cuáles son los pasos para aumentar el límite de tarjeta de un cliente?", "Ayúdeme a recomendar una tarjeta a mi cliente.", "Explíqueme la diferencia entre nuestras cuentas.", "Calculadora", "Abrir la calculadora", "Cerrar la calculadora"]})) ["qS1", "qS2", "qS3", "qS4", "eS1", "eS2", "eS3", "eS4", "calcN", "calcS", "calcH"].forEach((k, i) => S[l][k] = w[i]);
+let L = LANGS[store.get('kibLang')] ? store.get('kibLang') : SITE ? 'ar' : 'en', view = SITE ? (EMP ? 'staff' : 'customer') : store.get('kibView') === 'customer' ? 'customer' : 'staff', tab = 0;
 const t = (k, v = {}) => (S[L][k] ?? S.en[k] ?? k).replace(/\{(\w)\}/g, (_, x) => x === 'd' ? '\u2066' + (v[x] ?? '') + '\u2069' : v[x] ?? '');
 const rtl = () => L === 'ar' || L === 'ur';
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -276,11 +284,17 @@ function render(text){
 // ---- Chats: each one keeps its own messages, memory and calculator ----
 const chats = []; let C = null;
 const newId = () => 'web-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+// Four conversation starters, always shown under the welcome: two questions, then two orders. They go once the chat has started.
+function starters(c){
+  const g = el('div', 'starts'); g.setAttribute('role', 'group');
+  for (const i of [1, 2, 3, 4]) { const b = btn('', () => ask(t((EMP ? 'e' : 'q') + 'S' + i)), 'start'), e = el('span', 'em', (EMP ? ['📄', '📈', '💳', '🏦'] : ['🏦', '📍', '💳', '💰'])[i - 1]), x = el('span'); e.setAttribute('aria-hidden', 'true'); x.dataset.t = (EMP ? 'e' : 'q') + 'S' + i; b.append(e, x); g.append(b); }
+  return g;
+}
 function newChat(){
   const c = { id: newId(), n: (chats.at(-1)?.n ?? 0) + 1, title: '', busy: false, calc: null, top: 0, log: el('div', 'log') };
   c.log.setAttribute('role', 'log'); c.log.setAttribute('aria-live', 'polite');
-  const d = el('section', 'welcome'); d.innerHTML = '<div class="pic" role="img" aria-label="Rashed"></div><div><h2 data-t="w1"></h2><p class="role" data-t="siteW2"></p><p class="txt" data-t="w3"></p></div>';
-  c.log.append(d); chats.push(c); openChat(c); if (SITE) c.session = session();
+  const d = el('section', 'welcome'); d.innerHTML = '<div class="pic" role="img" aria-label="Rashed"></div><div><h2 data-t="w1"></h2><p class="role" data-t="' + (EMP ? 'empW2' : 'siteW2') + '"></p><p class="txt" data-t="w3"></p></div>';
+  c.log.append(d, starters(c)); chats.push(c); openChat(c); if (SITE) c.session = EMP ? '' : session();
 }
 // A session on the site's own store, so the chat appears in Admin. If it fails, the chat still works and is simply not saved.
 const session = () => fetch(BASE + 'rashid/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ locale: L === 'ar' ? 'ar' : 'en' }), signal: AbortSignal.timeout(20000) }).then(r => r.json()).then(j => j.sessionToken || '').catch(() => '');
@@ -291,14 +305,14 @@ function add(c, cls, text, html){ const d = el('div', 'm ' + cls); d.dataset.n =
 function setBusy(c, b){ c.busy = b; if (c === C) $('go').disabled = b; }
 
 function paint(){
-  document.documentElement.lang = L; document.documentElement.dir = rtl() ? 'rtl' : 'ltr'; document.title = t(SITE ? 'siteTitle' : 'title');
+  document.documentElement.lang = L; document.documentElement.dir = rtl() ? 'rtl' : 'ltr'; document.title = EMP ? t('w1name') + ' - ' + t('nEmp') : t(SITE ? 'siteTitle' : 'title');
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
   document.querySelectorAll('[data-i]').forEach(b => name(b, b.dataset.i)); document.querySelectorAll('.rate').forEach(x => x.setAttribute('aria-label', t('fbQ'))); document.querySelectorAll('.opts').forEach(x => x.setAttribute('aria-label', t('optQ')));
-  $('langs').value = L; $('langs').setAttribute('aria-label', t('langName')); $('views').setAttribute('aria-label', t('view'));
+  paintCalcB(); $('langs').value = L; $('langs').setAttribute('aria-label', t('langName')); $('views').setAttribute('aria-label', t('view'));
   $('views').replaceChildren(...['staff', 'customer'].map(v => { const b = btn(t(v), () => { view = v; store.set('kibView', v); paint(); }); b.setAttribute('aria-pressed', v === view); return b; }));
-  $('views').hidden = SITE; $('nav').hidden = !SITE; $('nav').replaceChildren(...(SITE ? [['./', 'nCust'], ['', 'nEmp'], ['console.html#/admin', 'nAdm']] : []).map(([u, k], i) => { const a = el(u ? 'a' : 'span', '', t(k)); if (u) a.href = u; else { a.setAttribute('aria-disabled', 'true'); a.append(el('em', '', t('soon'))); } if (!i) a.setAttribute('aria-current', 'page'); return a; }));
+  $('views').hidden = SITE; $('nav').hidden = !SITE; $('nav').replaceChildren(...(SITE ? [['./', 'nCust'], ['./?employees', 'nEmp'], ['data.html', 'nAdm']] : []).map(([u, k], i) => { const a = el(u ? 'a' : 'span', '', t(k)); if (u) a.href = u; else { a.setAttribute('aria-disabled', 'true'); a.append(el('em', '', t('soon'))); } if (i === (EMP ? 1 : 0)) a.setAttribute('aria-current', 'page'); return a; }));
   $('mic').lastChild.textContent = t('vc'); $('mic').title = t('vc'); $('mic').setAttribute('aria-label', t('vc')); for (const [i, k] of [['newB', 'fresh'], ['menuB', 'menu']]) { $(i).title = t(k); $(i).setAttribute('aria-label', t(k)); } $('go').title = t('send'); $('go').setAttribute('aria-label', t('send')); voice?.paint();
-  $('findBar').hidden = view !== 'staff'; $('cq').placeholder = t('phC');
+  $('findBar').hidden = view !== 'staff'; if (EMP) document.querySelectorAll('.note').forEach(e => e.textContent = t('empNote') + (e.classList.contains('short') ? '' : ' ' + t(e.dataset.t))); $('cq').placeholder = t('phC');
   $('person').title = t('soon'); $('q').placeholder = t('ph'); $('q').setAttribute('aria-label', t('ph')); size(); $('go').disabled = C.busy;
   $('chats').replaceChildren(btn('+ ' + t('fresh'), newChat, 'new'), ...chats.map(c => { const b = btn(c.title || t('chat') + ' ' + c.n, () => openChat(c)); b.dir = 'auto'; b.setAttribute('aria-pressed', c === C); return b; }));
   $('chats').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -368,7 +382,7 @@ async function ask(text, extra, spoken){
   const known = customerNumber(text);
   if (known?.ok) return findCustomer(known.ok);
   if (known?.bad || personal(text)) { stopRead(); $('q').value = ''; size(); add(c, 'me', hide(text)); const d = add(c, 'bot', t('real'), true); tools(c, d, t('real')); down(c); if (typeof spoken === 'function') spoken(t('real')); return; }
-  stopRead();
+  stopRead(); c.log.querySelector('.starts')?.remove();
   const old = [...c.log.querySelectorAll('.opts:not([hidden])')]; old.forEach(x => x.hidden = true);
   setBusy(c, true); if (!c.title) c.title = text.length > 28 ? text.slice(0, 27) + '…' : text;
   add(c, 'me', text); $('q').value = ''; size(); const w = add(c, 'bot wait', t('wait')); paint(); down(c);
@@ -406,21 +420,23 @@ function openMore(c, name){
 $('moreX').onclick = () => $('more').close(); $('more').onclick = e => { if (e.target === $('more')) $('more').close(); }; $('more').onclose = () => { $('more').dataset.k = ''; };
 
 // ---- Calculator, comparison table and chart ----
+const I_MAX = ICON('<path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/>'), I_MIN = ICON('<path d="M3 9h6V3M21 9h-6V3M3 15h6v6M21 15h-6v6"/>'), I_X = ICON('<path d="M6 6l12 12M18 6L6 18"/>');
+const icoBtn = (b, icon, label) => { b.innerHTML = icon; b.title = label; b.setAttribute('aria-label', label); return b; };
+const fsIcon = (b, on) => icoBtn(b, on ? I_MIN : I_MAX, t(on ? 'min' : 'max'));
 const COLORS = ['#00599a', '#c2571a', '#0b7a5b', '#8a4fb0'];
 async function openCalc(c, s){
   let d = null; try { const r = await fetch(RATES_URL, { signal: AbortSignal.timeout(20000) }); if (r.ok) d = await r.json(); } catch {}
-  if (!d?.deposits?.length || !d.products) { add(c, 'err', t('fail')); return; }
-  s.d = d; s.currency ??= 'KWD'; s.company = !!s.company; s.segment ??= 'Normal';
-  if (s.kind === 'dep') { s.product = s.company ? 'WAK' : s.product ?? 'WAK'; s.amount ??= s.company ? 100000 : s.currency === 'KWD' ? 10000 : 15000; }
-  else { s.product ??= 'FIN002'; const p = d.products[s.product]; s.asked = s.months; s.amount ??= Math.min(10000, p.max); s.salary ??= 1300; if (!(s.months >= 3 && s.months <= p.months)) s.months = 60; }
-  c.calc?.box.remove(); c.calc = { s, box: el('section', 'calc') }; c.log.append(c.calc.box); drawCalc(c);
+  if (!d?.mudaraba?.length || !d.products) { add(c, 'err', t('fail')); return; }
+  s.d = d; s.currency ??= 'KWD'; s.company = false; s.segment ??= 'Normal';
+  if (s.kind === 'dep') { if (!DEP.includes(s.product)) s.product = 'TERM'; s.amount ??= 10000; }
+  else { if (!FIN.includes(s.product)) s.product = FIN[0]; const p = d.products[s.product]; if (!p) return; s.asked = s.months; s.amount ??= Math.min(3000, p.max); s.salary ??= 1300; if (!(s.months >= 3 && s.months <= p.months)) s.months = 60; }
+  c.calc?.box.remove(); c.calc = { s, box: el('section', 'calc') }; c.log.append(c.calc.box); drawCalc(c); paintCalcB();
 }
-const FIN = ['FIN002', 'FIN001', 'FIN003', 'FIN004'], DEP = ['WAK', 'TERM', 'FLEX', 'LONG'];
-const tiersOf = s => s.d.deposits.filter(r => r.currency === s.currency);
+const FIN = ['FIN004'], DEP = ['TERM', 'FLEX', 'LONG']; // only products whose rate is published on kib.com.kw
 const mudOf = (s, id) => (s.d.mudaraba || []).filter(r => r.id === id && r.currency === s.currency);
-const lowest = (s, id) => id === 'WAK' ? (s.company && s.currency === 'KWD' ? s.d.company_min_kwd : Math.min(...tiersOf(s).map(r => r.min))) : Math.max(0, ...mudOf(s, id).map(r => r.min));
-const products = s => s.kind === 'fin' ? FIN.filter(k => s.d.products[k]) : s.company ? ['WAK'] : DEP.filter(k => k === 'WAK' || mudOf(s, k).length);
-const monthsOf = (s, id) => s.kind === 'fin' ? [12, 24, 36, 48, 60, 120, 180].filter(m => m <= s.d.products[id].months) : id === 'WAK' ? [...new Set(tiersOf(s).flatMap(r => Object.keys(r.rates).map(Number)))].sort((a, b) => a - b) : mudOf(s, id).map(r => r.months).sort((a, b) => a - b);
+const lowest = (s, id) => Math.max(0, ...mudOf(s, id).map(r => r.min));
+const products = s => s.kind === 'fin' ? FIN.filter(k => s.d.products[k]) : DEP.filter(k => mudOf(s, k).length);
+const monthsOf = (s, id) => s.kind === 'fin' ? [12, 24, 36, 48, 60, 120, 180].filter(m => m <= s.d.products[id].months) : mudOf(s, id).map(r => r.months).sort((a, b) => a - b);
 // One result: rate, profit and principal + profit. Deposits by days; financing on a reducing balance.
 function result(s, id, m){
   if (s.kind === 'fin') {
@@ -429,30 +445,29 @@ function result(s, id, m){
     const i = rate / 1200, inst = i ? s.amount * i / (1 - Math.pow(1 + i, -m)) : s.amount / m; return { rate, inst, pp: inst * m, profit: inst * m - s.amount };
   }
   if (!s.amount || s.amount < lowest(s, id)) return null;
-  const rate = id === 'WAK' ? tiersOf(s).find(r => (r.above ? s.amount > r.min : s.amount >= r.min) && (r.above || r.max === null || s.amount <= r.max))?.rates[m] : mudOf(s, id).find(r => r.months === m)?.rate;
+  const rate = mudOf(s, id).find(r => r.months === m)?.rate;
   const days = s.d.days[m]; if (!rate || !days) return null;
   const profit = s.amount * rate / 100 * days / (s.d.base[s.currency] ?? s.d.base.other); return { rate, days, profit, pp: s.amount + profit };
 }
-const nameOf = (s, id) => t(id === 'WAK' && s.company ? 'ISL' : id);
+const nameOf = (s, id) => t(id);
 function drawCalc(c){
   const { s, box } = c.calc, dep = s.kind === 'dep', full = box.classList.contains('full');
   const ids = products(s); if (!ids.includes(s.product)) s.product = ids[0];
-  const head = el('header'); const fs = btn(t(full ? 'min' : innerWidth <= 700 ? 'openC' : 'max'), () => fullScreen(c, !box.classList.contains('full')), 'fs');
-  head.append(el('h3', '', t(dep ? 'dep' : 'fin')), fs, btn(t('close'), () => { fullScreen(c, false); box.remove(); c.calc = null; $('q').focus(); }, 'x'));
+  const head = el('header'); const fs = btn('', () => fullScreen(c, !box.classList.contains('full')), 'fs'); fsIcon(fs, full);
+  head.append(el('h3', '', t(dep ? 'dep' : 'fin')), fs, icoBtn(btn('', () => { hideCalc(c); $('calcB').focus(); }, 'x'), I_X, t('close')));
   const body = el('div', 'body'), out = el('div', 'out'), cmp = el('div', 'cmp'), form = el('div', 'form'); out.setAttribute('aria-live', 'polite');
   const seg = (label, opts, key) => { const w = el('div'); w.setAttribute('role', 'group'); w.setAttribute('aria-label', label); const row = el('div', 'seg');
-    opts.forEach(([v, name]) => { const b = btn(name, () => { s[key] = v; if (key === 'company' || key === 'currency') { const low = Math.min(...products(s).map(k => lowest(s, k)).filter(Boolean)), w = lowest(s, 'WAK'); if (s.amount < Math.max(low, w)) s.amount = Math.max(low, w); } const i = [...box.querySelectorAll('.form .seg button')].indexOf(b); drawCalc(c); box.querySelectorAll('.form .seg button')[i]?.focus({ preventScroll: true }); }); b.setAttribute('aria-pressed', s[key] === v); row.append(b); });
+    opts.forEach(([v, name]) => { const b = btn(name, () => { s[key] = v; if (key === 'company' || key === 'currency') { const low = Math.max(...products(s).map(k => lowest(s, k)), 0); if (s.amount < low) s.amount = low; } const i = [...box.querySelectorAll('.form .seg button')].indexOf(b); drawCalc(c); box.querySelectorAll('.form .seg button')[i]?.focus({ preventScroll: true }); }); b.setAttribute('aria-pressed', s[key] === v); row.append(b); });
     w.append(el('span', 'lab', label), row); form.append(w); };
   const slide = (label, key, cur, min, max, step) => { const w = el('div'), v = el('div', 'val'), n = el('span', 'n'), i = el('input'), r = el('input');
     i.inputMode = 'decimal'; i.value = num(n0(s[key])); i.setAttribute('aria-label', label); r.type = 'range'; r.min = min; r.max = max; r.step = step; r.value = s[key]; r.setAttribute('aria-label', label);
     r.oninput = () => { s[key] = +r.value; i.value = num(n0(s[key])); update(); }; i.oninput = () => { s[key] = Number(digits(i.value).replace(/٫/g, '.').replace(/[^\d.]/g, '')) || 0; r.value = s[key]; update(); }; i.onblur = () => i.value = num(n0(s[key]));
     n.append(el('span', '', cur), i); v.append(el('span', 'lab', label), n); w.append(v, r); form.append(w); };
-  if (dep) { seg(t('type'), [[false, t('ind')], [true, t('com')]], 'company'); seg(t('cur'), ['KWD', 'USD', 'GBP', 'EUR'].filter(x => s.d.deposits.some(r => r.currency === x)).map(x => [x, x]), 'currency'); }
+  if (dep) seg(t('cur'), ['KWD', 'USD', 'GBP', 'EUR'].filter(x => s.d.mudaraba.some(r => r.currency === x)).map(x => [x, x]), 'currency');
   if (s.all && ids.length > 1) seg(t('prod'), ids.map(k => [k, nameOf(s, k)]), 'product');
-  if (!dep) seg(t('seg'), ['Normal', 'Premium', 'Black', 'Private'].map(k => [k, t(k)]), 'segment');
-  const ms = monthsOf(s, s.product); if (!dep && s.asked >= 3 && s.asked <= s.d.products[s.product].months && !ms.includes(s.asked)) { ms.push(s.asked); ms.sort((a, b) => a - b); }
+    const ms = monthsOf(s, s.product); if (!dep && s.asked >= 3 && s.asked <= s.d.products[s.product].months && !ms.includes(s.asked)) { ms.push(s.asked); ms.sort((a, b) => a - b); }
   if (!ms.includes(s.months)) s.months = ms.includes(12) && dep ? 12 : ms.includes(60) ? 60 : ms.at(-1);
-  if (dep) slide(t('amt'), 'amount', s.currency, Math.min(...ids.map(k => lowest(s, k)).filter(Boolean)), s.company ? 2000000 : 500000, s.company ? 10000 : 1000);
+  if (dep) slide(t('amt'), 'amount', s.currency, 1000, 500000, 1000);
   else { const p = s.d.products[s.product]; slide(t('famt'), 'amount', 'KWD', p.min, p.max, 100); slide(t('sal'), 'salary', 'KWD', 300, 7000, 50); }
   seg(t('per'), ms.map(m => [m, period(m)]), 'months');
   function update(){
@@ -473,7 +488,7 @@ function compare(s, ids, box, cur, flip, full){
   const all = [...new Set([...ids.flatMap(k => monthsOf(s, k)), s.months])].sort((a, b) => a - b);
   cmp.append(el('h4', '', ids.length > 1 ? t(dep ? 'cmpD' : 'cmpF') : nameOf(s, ids[0])), el('p', 'small top', t('cell', { x: '\u2066' + cur + ' ' + n0(s.amount) + '\u2069' })));
   const wrap = el('div', 'tw'), tb = el('table'), hr = el('tr'); wrap.tabIndex = 0; hr.append(el('th', '', t('per')));
-  ids.forEach(k => { const h = el('th'); h.append(el('span', '', nameOf(s, k))); if (dep && !s.company) h.append(el('small', k === 'WAK' ? 'ok' : 'no', t(k === 'WAK' ? 'agreed' : 'notg'))); hr.append(h); }); tb.append(hr);
+  ids.forEach(k => { const h = el('th'); h.append(el('span', '', nameOf(s, k))); if (dep) h.append(el('small', 'no', t('notg'))); hr.append(h); }); tb.append(hr);
   all.forEach(m => { const tr = el('tr', m === s.months ? 'on' : ''); tr.append(el('th', '', period(m)));
     ids.forEach(k => { const r = result(s, k, m), td = el('td'); if (!r) td.textContent = '-'; else { td.append(ltr(money(r.pp, cur)), el('small', '')); td.lastChild.append(ltr(r.rate + '%')); } tr.append(td); }); tb.append(tr); });
   tb.className = ids.length > 2 ? 'many' + (s.amount >= 95000 ? ' long' : '') : ''; wrap.append(tb); cmp.append(wrap);
@@ -504,7 +519,16 @@ function chart(s, series, cur, all){
   const u = new Intl.NumberFormat(L + '-u-nu-latn', { style: 'unit', unit: 'month', unitDisplay: 'long' }).formatToParts(5).find(p => p.type === 'unit')?.value ?? ''; const unit = el('p', 'xu', L === 'tl' ? 'buwan' : L === 'ar' ? 'المدة بالأشهر' : u);
   fig.append(cap, leg, wrap, unit, el('p', 'small top', t('axis'))); return fig;
 }
-function fullScreen(c, on){ const b = c.calc?.box; if (!b) return; b.classList.toggle('full', on); if (on) { b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); } else { b.removeAttribute('role'); b.removeAttribute('aria-modal'); } document.body.classList.toggle('locked', on); { const m = b.querySelector('details.more'); if (m && on) m.open = true; else if (m) m.open = c.calc.s.open ?? !!c.calc.s.all; } const f = b.querySelector('.fs'); f.textContent = t(on ? 'min' : innerWidth <= 700 ? 'openC' : 'max'); f.focus({ preventScroll: true }); if (!on) showTop(c, b); }
+// Close only hides the calculator, with its numbers kept. The Calculator button next to the question box opens and closes it at any time.
+const calcOn = c => !!c.calc && !c.calc.box.hidden;
+const paintCalcB = () => { const on = calcOn(C); $('calcB').setAttribute('aria-pressed', on); $('calcB').title = t(on ? 'calcH' : 'calcS'); $('calcB').setAttribute('aria-label', t(on ? 'calcH' : 'calcS')); };
+function hideCalc(c){ if (!c.calc) return; if (c.calc.box.classList.contains('full')) fullScreen(c, false); c.calc.box.hidden = true; paintCalcB(); }
+async function toggleCalc(){
+  const c = C; if (calcOn(c)) return hideCalc(c);
+  if (c.calc) { c.calc.box.hidden = false; c.log.append(c.calc.box); drawCalc(c); } else await openCalc(c, { kind: 'dep', all: true });
+  paintCalcB(); if (c !== C || !c.calc) return; if (innerWidth <= 700) fullScreen(c, true); else showTop(c, c.calc.box);
+}
+function fullScreen(c, on){ const b = c.calc?.box; if (!b) return; b.classList.toggle('full', on); if (on) { b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); } else { b.removeAttribute('role'); b.removeAttribute('aria-modal'); } document.body.classList.toggle('locked', on); { const m = b.querySelector('details.more'); if (m && on) m.open = true; else if (m) m.open = c.calc.s.open ?? !!c.calc.s.all; } const f = b.querySelector('.fs'); fsIcon(f, on); f.focus({ preventScroll: true }); if (!on) showTop(c, b); }
 addEventListener('keydown', e => { if (e.key === 'Escape' && C.calc?.box.classList.contains('full')) fullScreen(C, false); });
 
 // ---- Voice chat: listen, send the words, read the answer aloud, listen again, until "End". The browser turns speech into text; only the text is sent ----
@@ -578,6 +602,7 @@ function startVoice(){
   if (TTS) try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {} // phones allow sound only after a tap
   v.listen(); down(C);
 }
+$('calcB').onclick = toggleCalc;
 $('mic').onclick = () => { if (!voice) startVoice(); };
 $('vend').onclick = () => { endVoice(); $('mic').focus({ preventScroll: true }); };
 $('vcut').onclick = () => voice?.listen();
